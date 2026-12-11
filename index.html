@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JBN – Notes et résultats</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#fff;padding-bottom:70px}
+.top{padding:22px 16px 14px;text-align:center;cursor:pointer;background:linear-gradient(120deg,#7c3aed,#ec4899,#f97316,#7c3aed);background-size:300% 300%;animation:fond 8s ease infinite}
+.top h1{margin:0;font-size:1.7rem;text-shadow:0 2px 8px #0006}
+.wrap{padding:14px;max-width:760px;margin:auto}
+button{border:0;border-radius:999px;padding:12px 16px;font-weight:700;color:#fff;background:linear-gradient(90deg,#7c3aed,#ec4899);margin:4px 6px 4px 0;font-size:1rem}
+button.g{background:#475569}.l1{background:linear-gradient(90deg,#22c55e,#10b981)}
+input,select,textarea{width:100%;padding:12px;margin:5px 0;border-radius:14px;border:2px solid #7c3aed;background:#1e293b;color:#fff;font-size:1rem}
+.c{background:#1e293b;border-radius:18px;padding:16px;margin:12px 0}
+.l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #334155}
+.l input{width:90px;margin:0;text-align:center}
+.r{display:flex;gap:6px}.r>*{flex:1}
+small{display:block;color:#94a3b8}.x{border-color:#ef4444!important}
+.tg{display:inline-block;background:#334155;border-radius:99px;padding:4px 10px;margin:3px}.tg a{color:#fca5a5;cursor:pointer}
+.ens{border-top:1px solid #334155;padding:10px 0}
+.pub{position:relative;height:160px;border-radius:18px;overflow:hidden;margin-bottom:14px;box-shadow:0 8px 24px #0008}
+.slide{position:absolute;inset:0;display:flex;align-items:center;gap:14px;padding:16px;opacity:0;transform:scale(1.08);transition:opacity .8s,transform .8s}
+.slide.on{opacity:1;transform:none}
+.gros{font-size:3.4rem;animation:bond 1.6s ease-in-out infinite}
+.slide h3{margin:0 0 4px;font-size:1.25rem}.slide p{margin:0 0 10px;font-size:.9rem}
+.appel{display:inline-block;background:#fff;color:#111;font-weight:700;padding:9px 15px;border-radius:999px;text-decoration:none}
+.pts{position:absolute;bottom:6px;left:0;right:0;text-align:center}
+.pts i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff6;margin:0 3px}.pts i.on{background:#fff}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.dos{border-radius:18px;padding:18px 10px;text-align:center;color:#fff;font-weight:700;box-shadow:0 6px 16px #0007;word-break:break-word;cursor:pointer}
+.dos .ic{display:block;font-size:2.8rem;margin-bottom:6px;animation:bond 1.8s ease-in-out infinite}
+.fic{display:flex;align-items:center;gap:10px;background:#1e293b;border-radius:14px;padding:12px;margin:8px 0}
+.fic b{flex:1;min-width:0;word-break:break-word}
+.lire{background:linear-gradient(90deg,#22c55e,#10b981);color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:700}
+.bande{position:fixed;left:0;right:0;bottom:0;background:#facc15;color:#111;font-weight:700;overflow:hidden;white-space:nowrap;padding:12px 0}
+.bande span{display:inline-block;padding-left:100%;animation:defile 22s linear infinite}
+@keyframes fond{50%{background-position:100% 50%}}
+@keyframes bond{50%{transform:translateY(-10px)}}
+@keyframes defile{to{transform:translateX(-100%)}}
+</style>
+<div class="top" onclick="accueil()"><h1 id="ti">📚</h1></div>
+<main id="app" class="wrap"></main>
+<div class="bande"><span id="bd"></span></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ====== À MODIFIER : colle ici l'adresse et la clé PUBLIQUE de ton projet Supabase ======
+const SB_URL = 'COLLE_ICI_URL_DU_PROJET', SB_CLE = 'COLLE_ICI_CLE_PUBLIQUE';
+// ========================================================================================
+const db = supabase.createClient(SB_URL, SB_CLE);
+const $ = i => document.getElementById(i), A = $('app');
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)) } catch (e) { return null } };
+let U = null, P = null, MODS = [], M = null, ST = [], EV = null, PF = [], MD = [], AF = [];
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+/* ---------- Réglages (modifiables dans Administration, sans toucher au code) ---------- */
+const DEF = {
+  titre: 'Ma bibliothèque', tel: '94 56 78 02', btn_pv: 'Mes résultats (PV)', btn_ens: 'Espace enseignant',
+  message: '📢 Nouveaux cours chaque semaine • Maths • Physique • Chimie • SVT • Informatique • Réussis ton BEPC et ton BAC !',
+  pubs: '🎓|Cours particuliers|3ème BEPC et Terminale D\n💻|Informatique bureautique|Word, Excel, PowerPoint à domicile\n📚|Bibliothèque de cours|Lis et télécharge tes cours ici',
+  types: 'Devoir, Interrogation, Composition, Examen, TP', sur: '20',
+  icones: 'math=➗, phys=⚛️, chim=🧪, svt=🧬, info=💻, philo=🧠, angl=🇬🇧, fran=✍️, hist=🏛️, geo=🌍, bepc=🎓, termin=🏆, licen=🎓, exam=📝, prog=💻'
+};
+const CH = [['titre', 'Titre du site'], ['tel', 'Téléphone'], ['btn_pv', 'Texte du bouton résultats'], ['btn_ens', "Texte du bouton enseignant (ex. Espace docteur)"],
+  ['message', 'Message défilant (bande jaune)'], ['pubs', 'Annonces du haut : une par ligne, icône | titre | sous-titre', 1],
+  ['types', "Types d'évaluation (séparés par des virgules)"], ['sur', 'Note maximale par défaut'], ['icones', 'Icônes des modules : mot=emoji, mot=emoji', 1]];
+const R = Object.assign({}, DEF, LS('R') || {});
+const COUL = [['#7c3aed', '#ec4899'], ['#0ea5e9', '#22c55e'], ['#f97316', '#ef4444'], ['#14b8a6', '#6366f1'], ['#eab308', '#f97316'], ['#ec4899', '#8b5cf6']];
+let ALLM = [];
+const types = () => R.types.split(',').map(t => t.trim()).filter(Boolean);
+function ic(n) {
+  n = n.toLowerCase();
+  for (const p of R.icones.split(',')) { const [k, v] = p.split('='); if (k && v && n.includes(k.trim().toLowerCase())) return v.trim() }
+  return '📁';
+}
+function appliquer() { $('ti').textContent = '📚 ' + R.titre; document.title = R.titre; $('bd').textContent = R.message }
+async function charger() {
+  try { const { data } = await db.from('reglages').select('*'); if (data && data.length) { data.forEach(r => R[r.cle] = r.valeur); LS('R', R) } } catch (e) { }
+  appliquer();
+}
+async function regl() {
+  const rows = CH.map(c => ({ cle: c[0], valeur: $('r_' + c[0]).value }));
+  const { error } = await db.from('reglages').upsert(rows);
+  if (!error) { rows.forEach(r => R[r.cle] = r.valeur); LS('R', R); appliquer() }
+  $('mr').textContent = error ? '❌ ' + error.message : '✅ Réglages enregistrés';
+}
+function pubs() {
+  return R.pubs.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[1]).map((a, i) =>
+    `<div class=slide style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})"><div class=gros>${E(a[0])}</div><div><h3>${E(a[1])}</h3><p>${E(a[2] || '')}</p><a class=appel href="tel:${E(R.tel.replace(/\s/g, ''))}">📞 ${E(R.tel)}</a></div></div>`).join('');
+}
+let K = 0;
+setInterval(() => {
+  const s = document.querySelectorAll('.slide'), p = document.querySelectorAll('.pts i');
+  if (!s.length) return;
+  K = (K + 1) % s.length; s.forEach((e, i) => { e.classList.toggle('on', i == K); p[i].classList.toggle('on', i == K) });
+}, 3500);
+async function accueil() {
+  try { const { data } = await db.from('modules').select('*').order('nom'); if (data) { ALLM = data; LS('allm', data) } else ALLM = LS('allm') || [] } catch (e) { ALLM = LS('allm') || [] }
+  const n = pubs().split('class=slide').length - 1; K = 0;
+  A.innerHTML = `<div class=pub>${pubs()}<div class=pts>${'<i></i>'.repeat(n)}</div></div>
+<button class=l1 onclick=pv()>📄 ${E(R.btn_pv)}</button><button onclick=ens()>👨‍🏫 ${E(R.btn_ens)}</button>
+<input id=q placeholder="🔎 Rechercher un cours…" oninput=filtre()>
+<div class=grille>${ALLM.map((m, i) => `<div class=dos data-n="${E(m.nom.toLowerCase())}" style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>`).join('')}</div>`;
+  const s0 = document.querySelector('.slide'), p0 = document.querySelector('.pts i');
+  if (s0) { s0.classList.add('on'); p0.classList.add('on') }
+}
+function filtre() { const t = $('q').value.toLowerCase(); document.querySelectorAll('.dos').forEach(e => e.style.display = e.dataset.n.includes(t) ? '' : 'none') }
+async function modPage(i) {
+  const m = ALLM[i]; let peut = false;
+  const { data } = await db.from('cours').select('*').eq('module', m.id).order('id');
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (session) { const r = await db.from('affectations').select('module').eq('prof', session.user.id).eq('module', m.id); peut = !!(r.data && r.data.length) }
+  } catch (e) { }
+  A.innerHTML = `<button class=g onclick=accueil()>⬅ Retour</button><div class=c><h2>${ic(m.nom)} ${E(m.nom)}</h2>
+${(data || []).map(c => `<div class=fic><span>📕</span><b>${E(c.titre)}</b>${/^https?:\/\//.test(c.url) ? `<a class=lire target=_blank rel=noopener href="${E(c.url)}">Lire</a>` : ''}${peut ? `<button class=g onclick="dc(${c.id},${i})">🗑</button>` : ''}</div>`).join('') || '<p>Aucun cours pour le moment.</p>'}</div>
+${peut ? `<div class=c><h3>➕ Ajouter un cours (lien Google Drive)</h3><input id=ct placeholder="Titre du cours"><input id=cu placeholder="https://drive.google.com/..."><button onclick=ac(${i})>Ajouter</button><p id=mc></p></div>` : ''}`;
+}
+async function ac(i) {
+  const t = $('ct').value.trim(), u = $('cu').value.trim();
+  if (!t || !/^https?:\/\//.test(u)) { $('mc').textContent = 'Titre et lien (https://...) obligatoires.'; return }
+  const { error } = await db.from('cours').insert({ module: ALLM[i].id, titre: t, url: u });
+  error ? $('mc').textContent = '❌ ' + error.message : modPage(i);
+}
+async function dc(id, i) { await db.from('cours').delete().eq('id', id); modPage(i) }
+
+/* ---------- Étudiants : résultats ---------- */
+function pv() {
+  A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>📄 ${E(R.btn_pv)}</h2><input id=mat placeholder="Numéro de matricule"><button onclick=voir()>Voir mes notes</button><div id=m></div></div>`;
+}
+async function voir() {
+  const { data, error } = await db.rpc('pv', { m: $('mat').value.trim() });
+  if (error || !data || !data.length) { $('m').innerHTML = '<p>Aucun résultat. Vérifie ton matricule.</p>'; return }
+  const o = {};
+  data.forEach(r => (o[r.module] = o[r.module] || []).push(r));
+  $('m').innerHTML = `<h3>🎓 ${E(data[0].nom)}</h3>` + Object.entries(o).map(([m, l]) =>
+    `<h3>📘 ${E(m)}</h3>` + l.map(r => `<div class=l><span>${E(r.eval)}</span><b>${r.note}/${r.sur}</b></div>`).join('')).join('');
+}
+
+/* ---------- Enseignants ---------- */
+async function ens() {
+  const { data: { session } } = await db.auth.getSession();
+  U = session ? session.user : null;
+  if (!U) {
+    A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>👨‍🏫 ${E(R.btn_ens)}</h2><input id=em type=email placeholder="E-mail"><input id=pw type=password placeholder="Mot de passe (8 caractères min.)"><input id=nm placeholder="Ton nom (pour créer un compte)"><button onclick=entrer()>Se connecter</button><button class=g onclick=inscrire()>Créer mon compte</button><p id=m></p></div>`;
+    return;
+  }
+  try {
+    const { data } = await db.from('profils').select('*').eq('id', U.id).single();
+    if (data) { P = data; LS('p', P) } else P = LS('p');
+  } catch (e) { P = LS('p') }
+  if (!P || P.role === 'attente') {
+    A.innerHTML = `<div class=c><h2>⏳ Compte en attente</h2><p>L'administrateur doit valider ton compte et t'attribuer tes modules.</p><button class=g onclick=sortir()>Se déconnecter</button></div>`;
+    return;
+  }
+  try {
+    const { data } = await db.from('affectations').select('module,modules(nom)').eq('prof', U.id);
+    if (data) { MODS = data.map(a => ({ id: a.module, nom: a.modules.nom })); LS('mods', MODS) } else MODS = LS('mods') || [];
+  } catch (e) { MODS = LS('mods') || [] }
+  A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>👋 ${E(P.nom || U.email)}</h2><button class=g onclick=sortir()>Se déconnecter</button></div>
+<div class=c><h3>📂 Mes modules</h3>${MODS.map((m, i) => `<button onclick=saisie(${i})>${E(m.nom)}</button>`).join('') || '<p>Aucun module attribué.</p>'}</div>
+${P.role === 'admin' ? '<div class=c><button onclick=admin()>⚙️ Administration</button></div>' : ''}
+<div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button></div>`;
+  upd();
+}
+async function entrer() {
+  const { error } = await db.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+  error ? $('m').textContent = '❌ ' + error.message : ens();
+}
+async function inscrire() {
+  const { error } = await db.auth.signUp({ email: $('em').value.trim(), password: $('pw').value, options: { data: { nom: $('nm').value.trim() } } });
+  $('m').textContent = error ? '❌ ' + error.message : "✅ Compte créé. Connecte-toi, puis attends la validation de l'administrateur.";
+}
+async function sortir() { await db.auth.signOut(); ens() }
+
+/* ---------- Saisie des notes (hors ligne possible) ---------- */
+async function saisie(i) {
+  M = MODS[i];
+  try {
+    const { data } = await db.from('etudiants').select('matricule,nom').eq('module', M.id).order('nom');
+    if (data && data.length) LS('e:' + M.id, data);
+  } catch (e) { }
+  ST = LS('e:' + M.id) || [];
+  EV = LS('n:' + M.id) || { cur: '', ev: {} };
+  draw();
+}
+const sv = () => LS('n:' + M.id, EV);
+function pend() {
+  let n = 0;
+  for (const k of Object.keys(localStorage)) if (k.startsWith('n:')) { const d = LS(k); if (d) for (const x in d.ev) if (!d.ev[x].s) n++ }
+  return n;
+}
+function upd(t) {
+  const s = $('sy');
+  if (s) s.textContent = t || (pend() ? '💾 ' + pend() + ' évaluation(s) enregistrée(s) sur ce téléphone, à envoyer' : '✅ Tout est envoyé au serveur');
+}
+function draw() {
+  const ks = Object.keys(EV.ev), e = EV.ev[EV.cur];
+  A.innerHTML = `<button class=g onclick=ens()>⬅ Retour</button>
+<div class=c><h2>📂 ${E(M.nom)}</h2><small>👥 ${ST.length} étudiant(s)${e ? ' • ' + Object.keys(e.n).length + ' note(s) saisie(s)' : ''}</small>
+<select onchange="EV.cur=this.value;sv();draw()">${ks.map(k => `<option${k == EV.cur ? ' selected' : ''}>${E(k)}</option>`).join('')}</select>
+<small>➕ Nouvelle évaluation</small>
+<div class=r><select id=ty>${types().map(t => `<option>${t}</option>`).join('')}</select><input id=lb placeholder="N° (ex. 1)"><input id=sr type=number value=${E(R.sur)}></div>
+<button onclick=cree()>Créer</button></div>
+<div class=c>${e ? (ST.map((s, j) => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span><input inputmode=decimal value="${E(e.n[s.matricule] ?? '')}" oninput="nt(${j},this)"></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module.</p>") : '<p>Crée une évaluation pour commencer.</p>'}</div>
+<div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button></div>`;
+  upd();
+}
+function cree() {
+  const k = ($('ty').value + ' ' + $('lb').value.replace(/[;"]/g, ' ').trim()).trim().slice(0, 40);
+  if (!EV.ev[k]) EV.ev[k] = { sur: parseFloat($('sr').value) || +R.sur || 20, n: {}, s: 0 };
+  EV.cur = k; sv(); draw();
+}
+function nt(j, i) {
+  const e = EV.ev[EV.cur], v = i.value.replace(',', '.').trim(), m = ST[j].matricule;
+  if (v === '') { delete e.n[m]; i.classList.remove('x') }
+  else {
+    const x = parseFloat(v);
+    if (isNaN(x) || x < 0 || x > e.sur) { i.classList.add('x'); return }
+    i.classList.remove('x'); e.n[m] = x;
+  }
+  e.s = 0; sv(); upd();
+}
+async function sync() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { upd('Connecte-toi pour envoyer.'); return }
+  upd('⏳ Envoi…');
+  let err = '';
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith('n:')) continue;
+    const mid = +key.slice(2), d = LS(key);
+    if (!d) continue;
+    for (const k in d.ev) {
+      const e = d.ev[k];
+      if (e.s) continue;
+      const rows = Object.entries(e.n).map(([m, x]) => ({ module: mid, matricule: m, eval: k, sur: e.sur, note: x }));
+      let r = await db.from('notes').delete().eq('module', mid).eq('eval', k);
+      if (!r.error && rows.length) r = await db.from('notes').insert(rows);
+      if (r.error) { err = r.error.message; continue }
+      const f = LS(key);
+      if (f.ev[k] && JSON.stringify(f.ev[k].n) == JSON.stringify(e.n)) { f.ev[k].s = 1; LS(key, f); if (M && M.id == mid) EV = f }
+    }
+  }
+  upd(err ? '❌ ' + err + ' (tes notes restent sur ce téléphone)' : '');
+}
+window.addEventListener('online', sync);
+
+/* ---------- Administration ---------- */
+async function admin() {
+  const [a, b, c] = await Promise.all([
+    db.from('profils').select('*').order('email'), db.from('modules').select('*').order('nom'), db.from('affectations').select('prof,module')]);
+  PF = a.data || []; MD = b.data || []; AF = c.data || [];
+  const nm = id => (MD.find(m => m.id == id) || {}).nom, opts = MD.map(m => `<option value=${m.id}>${E(m.nom)}</option>`).join('');
+  A.innerHTML = `<button class=g onclick=ens()>⬅ Retour</button>
+<div class=c><h3>📂 Modules</h3><div class=r><input id=nmod placeholder="Nom du module (ex. Algèbre L1)"><button onclick=nmod()>Ajouter</button></div>${MD.map(m => `<span class=tg>${E(m.nom)}</span>`).join('')}</div>
+<div class=c><h3>👥 Importer une liste d'étudiants</h3><select id=im>${opts}</select><textarea id=li rows=6 placeholder="matricule;nom   (une ligne par étudiant)"></textarea><button onclick=imp()>Importer</button><p id=mi></p></div>
+<div class=c><h3>👨‍🏫 Enseignants</h3>${PF.map(p => `<div class=ens><b>${E(p.nom || p.email)}</b><small>${E(p.email)} • ${p.role}</small>
+${AF.filter(x => x.prof == p.id).map(x => `<span class=tg>${E(nm(x.module))} <a onclick="rm('${p.id}',${x.module})">✕</a></span>`).join('')}
+${p.role === 'admin' ? '' : `<div class=r><select id="s${p.id}">${opts}</select><button onclick="ad('${p.id}')">➕ Attribuer</button></div><button onclick="rl('${p.id}','${p.role == 'attente' ? 'enseignant' : 'attente'}')">${p.role == 'attente' ? '✅ Valider' : '⏸ Suspendre'}</button>`}</div>`).join('')}</div>
+<div class=c><h3>🎨 Réglages du site</h3>${CH.map(c => `<small>${E(c[1])}</small>${c[2] ? `<textarea id=r_${c[0]} rows=5>${E(R[c[0]])}</textarea>` : `<input id=r_${c[0]} value="${E(R[c[0]])}">`}`).join('')}<button onclick=regl()>Enregistrer les réglages</button><p id=mr></p></div>
+<div class=c><button onclick=expo()>💾 Télécharger la sauvegarde</button></div>`;
+}
+async function rl(id, r) { await db.from('profils').update({ role: r }).eq('id', id); admin() }
+async function ad(id) { const v = +$('s' + id).value; if (v) await db.from('affectations').upsert({ prof: id, module: v }); admin() }
+async function rm(id, m) { await db.from('affectations').delete().eq('prof', id).eq('module', m); admin() }
+async function nmod() { const n = $('nmod').value.trim(); if (n) await db.from('modules').insert({ nom: n }); admin() }
+async function imp() {
+  const m = +$('im').value;
+  const rows = $('li').value.split('\n').map(l => l.split(/[;,\t]/).map(x => x.trim())).filter(r => r[0] && r[0].toLowerCase() != 'matricule')
+    .map(r => ({ module: m, matricule: r[0], nom: r.slice(1).join(' ') }));
+  const uniq = [...new Map(rows.map(r => [r.matricule, r])).values()];
+  const { error } = await db.from('etudiants').upsert(uniq);
+  $('mi').textContent = error ? '❌ ' + error.message : '✅ ' + uniq.length + ' étudiant(s) enregistré(s)';
+}
+async function tout(t) {
+  let r = [], i = 0, d;
+  do { d = (await db.from(t).select('*').range(i, i + 999)).data || []; r = r.concat(d); i += 1000 } while (d.length == 1000);
+  return r;
+}
+async function expo() {
+  const o = {};
+  for (const t of ['profils', 'modules', 'affectations', 'etudiants', 'notes', 'cours', 'reglages']) o[t] = await tout(t);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' }));
+  a.download = 'sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+}
+
+appliquer();
+charger().then(accueil);
+if (navigator.onLine) sync();
+</script>
