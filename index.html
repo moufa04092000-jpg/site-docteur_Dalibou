@@ -27,12 +27,12 @@ small{display:block;color:#94a3b8}.x{border-color:#ef4444!important}
 .appel{display:inline-block;background:#fff;color:#111;font-weight:700;padding:9px 15px;border-radius:999px;text-decoration:none}
 .pts{position:absolute;bottom:6px;left:0;right:0;text-align:center}
 .pts i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff6;margin:0 3px}.pts i.on{background:#fff}
-.grille{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.dos{border-radius:18px;padding:18px 10px;text-align:center;color:#fff;font-weight:700;box-shadow:0 6px 16px #0007;word-break:break-word;cursor:pointer}
-.dos .ic{display:block;font-size:2.8rem;margin-bottom:6px;animation:bond 1.8s ease-in-out infinite}
-.fic{display:flex;align-items:center;gap:10px;background:#1e293b;border-radius:14px;padding:12px;margin:8px 0}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.dos{border-radius:14px;padding:10px 6px;font-size:.85rem;text-align:center;color:#fff;font-weight:700;box-shadow:0 6px 16px #0007;word-break:break-word;cursor:pointer}
+.dos .ic{display:block;font-size:1.8rem;margin-bottom:3px;animation:bond 1.8s ease-in-out infinite}
+.fic{display:flex;align-items:center;gap:10px;background:#1e293b;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:.9rem}
 .fic b{flex:1;min-width:0;word-break:break-word}
-.lire{background:linear-gradient(90deg,#22c55e,#10b981);color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:700}
+.lire{background:linear-gradient(90deg,#22c55e,#10b981);color:#fff;padding:7px 12px;border-radius:999px;text-decoration:none;font-weight:700}
 .bande{position:fixed;left:0;right:0;bottom:0;background:#facc15;color:#111;font-weight:700;overflow:hidden;white-space:nowrap;padding:12px 0}
 .bande span{display:inline-block;padding-left:100%;animation:defile 22s linear infinite}
 @keyframes fond{50%{background-position:100% 50%}}
@@ -66,7 +66,6 @@ const DEF = {
 };
 const CH = [['titre', 'Titre du site'], ['tel', 'Téléphone'], ['btn_pv', 'Texte du bouton résultats'], ['btn_ens', "Texte du bouton enseignant (ex. Espace docteur)"],
   ['message', 'Message défilant (bande jaune)'], ['pubs', 'Annonces et affiches : une par ligne, icône ou image (ex. affiches/a1.jpg) | titre | sous-titre', 1],
-  ['filieres', 'Filières proposées aux étudiants (séparées par des virgules)'], ['departements', 'Départements proposés aux étudiants (séparés par des virgules)'],
   ['types', "Types d'évaluation (séparés par des virgules)"], ['sur', 'Note maximale par défaut'], ['icones', 'Icônes des modules : mot=emoji, mot=emoji', 1]];
 const R = Object.assign({}, DEF, LS('R') || {});
 const COUL = [['#7c3aed', '#ec4899'], ['#0ea5e9', '#22c55e'], ['#f97316', '#ef4444'], ['#14b8a6', '#6366f1'], ['#eab308', '#f97316'], ['#ec4899', '#8b5cf6']];
@@ -229,8 +228,8 @@ async function sortir() { await db.auth.signOut(); ens() }
 async function saisie(i) {
   M = MODS[i];
   try {
-    const { data } = await db.from('etudiants').select('matricule,nom').eq('module', M.id).order('nom');
-    if (data && data.length) LS('e:' + M.id, data);
+    const { data } = await db.rpc('liste_module', { mid: M.id });
+    if (data) LS('e:' + M.id, data);
   } catch (e) { }
   ST = LS('e:' + M.id) || [];
   EV = LS('n:' + M.id) || { cur: '', ev: {} };
@@ -314,11 +313,12 @@ async function admin() {
   PF = a.data || []; MD = b.data || []; AF = c.data || [];
   const nm = id => (MD.find(m => m.id == id) || {}).nom, opts = MD.map(m => `<option value=${m.id}>${E(m.nom)}</option>`).join('');
   A.innerHTML = `<button class=g onclick=ens()>⬅ Retour</button>
-<div class=c><h3>📂 Modules</h3><div class=r><input id=nmod placeholder="Nom du module (ex. Algèbre L1)"></div><select id=nfil><option value="">Pour toutes les filières</option>${opt('filieres')}</select><button onclick=nmod()>Ajouter le module</button><div>${MD.map(m => `<span class=tg>${E(m.nom)}${m.filiere ? ' • ' + E(m.filiere) : ''}</span>`).join('')}</div></div>
+<div class=c><h3>📂 Modules</h3><div class=r><input id=nmod placeholder="Nom de la matière (libre)"></div><input id=nfil list=dlf placeholder="Filière (vide = toutes les filières)"><datalist id=dlf>${liste('filieres').map(x => `<option value="${E(x)}">`).join('')}</datalist><button onclick=nmod()>➕ Ajouter la matière</button><div>${MD.map(m => `<span class=tg>${E(m.nom)}${m.filiere ? ' • ' + E(m.filiere) : ''} <a onclick="mmod(${m.id})">✏️</a> <a onclick="mdel(${m.id})">✕</a></span>`).join('')}</div></div>
 <div class=c><h3>👥 Importer une liste d'étudiants</h3><select id=im>${opts}</select><textarea id=li rows=6 placeholder="matricule;nom   (une ligne par étudiant)"></textarea><button onclick=imp()>Importer</button><p id=mi></p></div>
 <div class=c><h3>👨‍🏫 Enseignants</h3>${PF.map(p => `<div class=ens><b>${E(p.nom || p.email)}</b><small>${E(p.email)} • ${p.role}</small>
 ${AF.filter(x => x.prof == p.id).map(x => `<span class=tg>${E(nm(x.module))} <a onclick="rm('${p.id}',${x.module})">✕</a></span>`).join('')}
 ${p.role === 'admin' ? '' : `<div class=r><select id="s${p.id}">${opts}</select><button onclick="ad('${p.id}')">➕ Attribuer</button></div><button onclick="rl('${p.id}','${p.role == 'attente' ? 'enseignant' : 'attente'}')">${p.role == 'attente' ? '✅ Valider' : '⏸ Suspendre'}</button>`}</div>`).join('')}</div>
+${[['filieres', '🏫 Filières'], ['departements', '🏢 Départements']].map(([k, t]) => `<div class=c><h3>${t}</h3>${liste(k).map((x, i) => `<span class=tg>${E(x)} <a onclick="lren('${k}',${i})">✏️</a> <a onclick="ldel('${k}',${i})">✕</a></span>`).join('')}<div class=r><input id=n_${k} placeholder="Ajouter…"><button onclick="ladd('${k}')">➕ Ajouter</button></div></div>`).join('')}
 <div class=c><h3>🎓 Étudiants inscrits (${INS.length})</h3>${INS.map(x => `<div class=l><span>${E(x.nom)} ${E(x.prenom)}<small>${E(x.matricule)} • ${E(x.filiere)} • ${E(x.departement)} • ${E(x.tel)}</small></span></div>`).join('') || '<p>Aucun étudiant inscrit pour le moment.</p>'}</div>
 <div class=c><h3>🎨 Réglages du site</h3>${CH.map(c => `<small>${E(c[1])}</small>${c[2] ? `<textarea id=r_${c[0]} rows=5>${E(R[c[0]])}</textarea>` : `<input id=r_${c[0]} value="${E(R[c[0]])}">`}`).join('')}<button onclick=regl()>Enregistrer les réglages</button><p id=mr></p></div>
 <div class=c><button onclick=expo()>💾 Télécharger la sauvegarde</button></div>`;
@@ -326,7 +326,39 @@ ${p.role === 'admin' ? '' : `<div class=r><select id="s${p.id}">${opts}</select>
 async function rl(id, r) { await db.from('profils').update({ role: r }).eq('id', id); admin() }
 async function ad(id) { const v = +$('s' + id).value; if (v) await db.from('affectations').upsert({ prof: id, module: v }); admin() }
 async function rm(id, m) { await db.from('affectations').delete().eq('prof', id).eq('module', m); admin() }
-async function nmod() { const n = $('nmod').value.trim(); if (n) await db.from('modules').insert({ nom: n, filiere: $('nfil').value || null }); admin() }
+const liste = k => (R[k] || '').split(',').map(x => x.trim()).filter(Boolean);
+async function lsave(k, a) {
+  R[k] = a.join(', '); LS('R', R);
+  const { error } = await db.from('reglages').upsert({ cle: k, valeur: R[k] });
+  if (error) alert('❌ ' + error.message);
+  admin();
+}
+function ladd(k) { const v = $('n_' + k).value.replace(/,/g, ' ').trim(); if (v && !liste(k).includes(v)) lsave(k, liste(k).concat(v)) }
+function ldel(k, i) { if (confirm('Supprimer cet élément ?')) lsave(k, liste(k).filter((_, j) => j != i)) }
+async function lren(k, i) {
+  const a = liste(k), o = a[i], n = (prompt('Nouveau nom :', o) || '').replace(/,/g, ' ').trim();
+  if (!n || n == o) return;
+  a[i] = n;
+  if (k == 'filieres') { await db.from('modules').update({ filiere: n }).eq('filiere', o); await db.from('inscrits').update({ filiere: n }).eq('filiere', o) }
+  else await db.from('inscrits').update({ departement: n }).eq('departement', o);
+  lsave(k, a);
+}
+async function nmod() {
+  const n = $('nmod').value.trim(), f = $('nfil').value.replace(/,/g, ' ').trim();
+  if (!n) return;
+  if (f && !liste('filieres').includes(f)) { R.filieres = liste('filieres').concat(f).join(', '); LS('R', R); await db.from('reglages').upsert({ cle: 'filieres', valeur: R.filieres }) }
+  await db.from('modules').insert({ nom: n, filiere: f || null });
+  admin();
+}
+async function mmod(id) {
+  const m = MD.find(x => x.id == id), n = (prompt('Nom de la matière :', m.nom) || '').trim();
+  if (!n) return;
+  const f = prompt('Filière (vide = toutes). Disponibles : ' + liste('filieres').join(', '), m.filiere || '');
+  if (f === null) return;
+  await db.from('modules').update({ nom: n, filiere: f.trim() || null }).eq('id', id);
+  admin();
+}
+async function mdel(id) { if (confirm('Supprimer cette matière avec ses cours et ses notes ?')) { await db.from('modules').delete().eq('id', id); admin() } }
 async function imp() {
   const m = +$('im').value;
   const rows = $('li').value.split('\n').map(l => l.split(/[;,\t]/).map(x => x.trim())).filter(r => r[0] && r[0].toLowerCase() != 'matricule')
