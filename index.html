@@ -147,12 +147,14 @@ async function ens() {
     A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>👨‍🏫 ${E(R.btn_ens)}</h2><input id=em type=email placeholder="E-mail"><input id=pw type=password placeholder="Mot de passe (8 caractères min.)"><input id=nm placeholder="Ton nom (pour créer un compte)"><button onclick=entrer()>Se connecter</button><button class=g onclick=inscrire()>Créer mon compte</button><p id=m></p></div>`;
     return;
   }
+  let perr = '';
   try {
-    const { data } = await db.from('profils').select('*').eq('id', U.id).single();
-    if (data) { P = data; LS('p', P) } else P = LS('p');
-  } catch (e) { P = LS('p') }
+    const { data, error } = await db.from('profils').select('*').eq('id', U.id).maybeSingle();
+    if (data) { P = data; LS('p', P) }
+    else { perr = error ? error.message : 'Aucun profil trouvé pour ce compte'; const c = LS('p'); P = !navigator.onLine && c && c.id == U.id ? c : null }
+  } catch (e) { const c = LS('p'); P = c && c.id == U.id ? c : null; perr = 'Connexion impossible' }
   if (!P || P.role === 'attente') {
-    A.innerHTML = `<div class=c><h2>⏳ Compte en attente</h2><p>L'administrateur doit valider ton compte et t'attribuer tes modules.</p><button class=g onclick=sortir()>Se déconnecter</button></div>`;
+    A.innerHTML = `<div class=c><h2>⏳ Compte en attente</h2><p>L'administrateur doit valider ton compte et t'attribuer tes modules.</p><small>Compte connecté : ${E(U.email)}</small><small>Rôle trouvé : ${E(P ? P.role : 'introuvable')}</small>${perr ? `<small style="color:#fca5a5">Détail : ${E(perr)}</small>` : ''}<button class=g onclick=sortir()>Se déconnecter</button></div>`;
     return;
   }
   try {
