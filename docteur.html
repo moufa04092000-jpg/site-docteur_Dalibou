@@ -9,8 +9,8 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#fff;padding-bottom:70px}
-.top{position:relative;padding:38px 16px 14px;text-align:center;cursor:pointer;background:linear-gradient(120deg,#7c3aed,#ec4899,#f97316,#7c3aed);background-size:300% 300%;animation:fond 8s ease infinite}
-.top h1{margin:0;font-size:1.7rem;text-shadow:0 2px 8px #0006}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 92px 10px 12px;text-align:center;cursor:pointer;background:linear-gradient(120deg,#7c3aed,#ec4899,#f97316,#7c3aed);background-size:300% 300%;animation:fond 8s ease infinite}
+.top h1{margin:0;font-size:1.15rem;text-shadow:0 2px 8px #0006}
 .wrap{padding:14px;max-width:760px;margin:auto}
 button{border:0;border-radius:999px;padding:12px 16px;font-weight:700;color:#fff;background:linear-gradient(90deg,#7c3aed,#ec4899);margin:4px 6px 4px 0;font-size:1rem}
 button.g{background:#475569}.l1{background:linear-gradient(90deg,#22c55e,#10b981)}
@@ -23,7 +23,7 @@ small{display:block;color:#94a3b8}.x{border-color:#ef4444!important}
 .tg{display:inline-block;background:#334155;border-radius:99px;padding:4px 10px;margin:3px}.tg a{color:#fca5a5;cursor:pointer}
 .ens{border-top:1px solid #334155;padding:10px 0}
 .pub{position:relative;height:160px;border-radius:18px;overflow:hidden;margin-bottom:14px;box-shadow:0 8px 24px #0008}
-.slide{position:absolute;inset:0;display:flex;align-items:center;gap:14px;padding:16px;opacity:0;transform:scale(1.08);transition:opacity .8s,transform .8s}
+.slide{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;padding:16px;opacity:0;transform:scale(1.08);transition:opacity .8s,transform .8s}
 .slide.on{opacity:1;transform:none}
 .gros{font-size:3.4rem;animation:bond 1.6s ease-in-out infinite}
 .slide h3{margin:0 0 4px;font-size:1.25rem}.slide p{margin:0 0 10px;font-size:.9rem}
@@ -44,17 +44,19 @@ small{display:block;color:#94a3b8}.x{border-color:#ef4444!important}
 .b img{max-width:100%;border-radius:10px;display:block;margin-top:4px}.b audio{max-width:100%}
 .b small{font-size:.7rem;text-align:right}
 .cmp{display:flex;gap:6px;align-items:center}.cmp input{flex:1;margin:0}.cmp button{margin:0;padding:11px 14px}
-#fond{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#fond{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
 #fond span{position:absolute;top:100%;opacity:.17;font-family:Georgia,serif;white-space:nowrap;animation:monte linear infinite}
 .wrap{position:relative;z-index:1}.bande{z-index:5}
-.vb{position:absolute;top:8px;right:8px;display:flex;gap:4px}.vb button{margin:0;padding:6px 10px;background:#0006;font-size:1rem}
+.vb{position:absolute;top:50%;right:8px;transform:translateY(-50%);display:flex;gap:4px}.vb button{margin:0;padding:6px 10px;background:#0006;font-size:1rem}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #fff8;flex:none}
+.wa{background:#1faa59;display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap}
 @keyframes monte{to{transform:translateY(-125vh) rotate(18deg)}}
 @keyframes fond{50%{background-position:100% 50%}}
 @keyframes bond{50%{transform:translateY(-10px)}}
 @keyframes defile{to{transform:translateX(-100%)}}
 </style>
 <div id="fond"></div>
-<div class="top" onclick="accueil()"><h1 id="ti">📚</h1><div class="vb"><button id="vx" onclick="event.stopPropagation();voixTog()">🔊</button><button onclick="event.stopPropagation();repeter()">🔁</button></div></div>
+<div class="top" onclick="accueil()"><img id="av" class="av" alt="" style="display:none"><h1 id="ti">📚</h1><div class="vb"><button id="vx" onclick="event.stopPropagation();voixTog()">🔊</button><button onclick="event.stopPropagation();repeter()">🔁</button></div></div>
 <main id="app" class="wrap"></main>
 <div class="bande"><span id="bd"></span></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -65,7 +67,7 @@ const SB_URL = 'https://zldeeolemppxizszuyit.supabase.co', SB_CLE = 'sb_publisha
 const MODE = 'docteur'; // 'etudiant' = lien des étudiants ; 'docteur' = lien du docteur (docteur.html)
 const db = supabase.createClient(SB_URL, SB_CLE);
 const $ = i => document.getElementById(i), A = $('app');
-const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)) } catch (e) { return null } };
 let U = null, P = null, MODS = [], M = null, ST = [], EV = null, PF = [], MD = [], AF = [];
 
@@ -77,14 +79,15 @@ const DEF = {
   message: '📢 Cours, devoirs et résultats en ligne • Docteur Abdou Dalibou • Consulte tes notes avec ton matricule',
   pubs: '📚|Cours en ligne|Lis et télécharge tes cours ici\n📄|Résultats|Consulte tes notes avec ton matricule\n🎓|Docteur Abdou Dalibou|Bienvenue sur la plateforme de mes cours',
   filieres: 'Licence 1, Licence 2, Licence 3, Master', departements: 'Informatique, Mathématiques, Physique, Chimie',
-  fond: 'maths, physique, info', fond_perso: '',
+  fond: 'maths, physique, info', fond_perso: '', photo: '',
+  partage: "📚 Cours, résultats et messages en ligne. Ouvre ce lien et installe l'application :",
   types: 'Devoir, Interrogation, Composition, Examen, TP', sur: '20',
   icones: 'math=➗, phys=⚛️, chim=🧪, svt=🧬, info=💻, philo=🧠, angl=🇬🇧, fran=✍️, hist=🏛️, geo=🌍, bepc=🎓, termin=🏆, licen=🎓, exam=📝, prog=💻'
 };
 const CH = [['titre', 'Titre du site'], ['tel', 'Téléphone'], ['btn_pv', 'Texte du bouton résultats'], ['btn_ens', "Texte du bouton enseignant (ex. Espace docteur)"],
   ['message', 'Message défilant (bande jaune)'], ['pubs', 'Annonces et affiches : une par ligne, icône ou image (ex. affiches/a1.jpg) | titre | sous-titre', 1],
   ['types', "Types d'évaluation (séparés par des virgules)"], ['sur', 'Note maximale par défaut'], ['icones', 'Icônes des modules : mot=emoji, mot=emoji', 1],
-  ['fond', 'Fond animé : thèmes parmi maths, physique, chimie, info, bio (séparés par des virgules ; vide = aucun)'], ['fond_perso', 'Formules ou mots à ajouter au fond animé (un par ligne)', 1]];
+  ['fond', 'Fond animé : thèmes parmi maths, physique, chimie, info, bio (séparés par des virgules ; vide = aucun)'], ['fond_perso', 'Formules ou mots à ajouter au fond animé (un par ligne)', 1], ['partage', 'Message envoyé avec le lien (bouton WhatsApp)', 1]];
 const R = Object.assign({}, DEF, LS('R') || {});
 const COUL = [['#7c3aed', '#ec4899'], ['#0ea5e9', '#22c55e'], ['#f97316', '#ef4444'], ['#14b8a6', '#6366f1'], ['#eab308', '#f97316'], ['#ec4899', '#8b5cf6']];
 let ALLM = [];
@@ -94,7 +97,8 @@ function ic(n) {
   for (const p of R.icones.split(',')) { const [k, v] = p.split('='); if (k && v && n.includes(k.trim().toLowerCase())) return v.trim() }
   return '📁';
 }
-function appliquer() { $('ti').textContent = '📚 ' + R.titre; document.title = R.titre; $('bd').textContent = R.message; fondAnim() }
+function appliquer() { $('ti').textContent = '📚 ' + R.titre; document.title = R.titre; $('bd').textContent = R.message; fondAnim();
+  const av = $('av'); if (R.photo) { av.src = R.photo; av.style.display = '' } else av.style.display = 'none' }
 async function charger() {
   try { const { data } = await db.from('reglages').select('*'); if (data && data.length) { data.forEach(r => R[r.cle] = r.valeur); LS('R', R) } } catch (e) { }
   appliquer();
@@ -121,7 +125,7 @@ async function accueil() {
   A.innerHTML = `<div class=pub>${pubs()}<div class=pts>${'<i></i>'.repeat(n)}</div></div>
 <button class=l1 onclick=etu()>🎓 Espace étudiant</button><button onclick=pv()>📄 ${E(R.btn_pv)}</button><button id=inst class=l1 style="${STANDALONE ? 'display:none' : ''}" onclick=installer()>📲 Installer l'application</button>
 <input id=q placeholder="🔎 Rechercher un cours…" oninput=filtre()>
-<div class=grille>${ALLM.map((m, i) => `<div class=dos data-n="${E(m.nom.toLowerCase())}" style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>`).join('')}</div>`;
+<div class=grille>${ALLM.map((m, i) => `<div class=dos data-n="${E(m.nom.toLowerCase())}" style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>`).join('')}</div>${PARTAGE()}`;
   const s0 = document.querySelector('.slide'), p0 = document.querySelector('.pts i');
   if (s0) { s0.classList.add('on'); p0.classList.add('on') }
 }
@@ -152,7 +156,7 @@ async function cm(id) {
 }
 /* ---------- Fichiers en ligne + messagerie ---------- */
 async function up(f, dir) {
-  const nom = dir + '/' + crypto.randomUUID() + '-' + f.name.replace(/[^\w.\-]+/g, '_');
+  const nom = dir + '/' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)) + '-' + f.name.replace(/[^\w.\-]+/g, '_');
   const { error } = await db.storage.from('fichiers').upload(nom, f, { contentType: f.type || undefined });
   return error ? { error } : { url: db.storage.from('fichiers').getPublicUrl(nom).data.publicUrl };
 }
@@ -255,7 +259,7 @@ async function espace() {
 ${S.code ? `<small>🔗 Ton lien personnel (garde-le pour te connecter directement) :</small><input readonly value="${E(lien())}" onclick="this.select()">` : ''}
 <button onclick=chatE()>💬 Écrire au docteur</button><button class=g onclick=quitter()>Se déconnecter</button></div>
 <div class=c><h3>📚 Mes cours</h3><div class=grille>${ALLM.map((m, i) => (!m.filiere || m.filiere == S.filiere) ? `<div class=dos style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>` : '').join('')}</div></div>
-<div class=c><h3>📄 Mes résultats</h3><div id=rp>⏳</div></div>`;
+<div class=c><h3>📄 Mes résultats</h3><div id=rp>⏳</div></div>${PARTAGE()}`;
   voir(S.matricule, 'rp');
 }
 function quitter() { S = null; try { localStorage.removeItem('etu') } catch (e) { } accueil() }
@@ -309,7 +313,7 @@ async function ens() {
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>👋 ${E(P.nom || U.email)}</h2><button class=g onclick=sortir()>Se déconnecter</button></div>
 <div class=c><h3>📂 Mes modules</h3>${MODS.map((m, i) => `<button onclick=saisie(${i})>${E(m.nom)}</button><button class=g onclick=cm(${m.id})>📚 Cours</button>`).join('') || '<p>Aucun module attribué.</p>'}</div>
 ${P.role === 'admin' ? '<div class=c><button onclick=admin()>⚙️ Administration</button><button onclick=inbox()>💬 Messages</button></div>' : ''}
-<div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button><button id=inst class=l1 style="${STANDALONE ? 'display:none' : ''}" onclick=installer()>📲 Installer l'application</button></div>`;
+${PARTAGE()}<div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button><button id=inst class=l1 style="${STANDALONE ? 'display:none' : ''}" onclick=installer()>📲 Installer l'application</button></div>`;
   upd();
 }
 async function entrer() {
@@ -353,7 +357,7 @@ function draw() {
 ${e ? `<button class=g onclick=pubTog()>${PB.includes(EV.cur) ? '🔒 Retirer la publication du PV' : '📢 Publier le PV aux étudiants'}</button>` : ''}<small>➕ Nouvelle évaluation</small>
 <div class=r><select id=ty>${types().map(t => `<option>${t}</option>`).join('')}</select><input id=lb placeholder="N° (ex. 1)"><input id=sr type=number value=${E(R.sur)}></div>
 <button onclick=cree()>Créer</button></div>
-<div class=c>${e ? (ST.map((s, j) => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span><input inputmode=decimal value="${E(e.n[s.matricule] ?? '')}" oninput="nt(${j},this)"></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module.</p>") : '<p>👆 Crée une évaluation (type + numéro) pour saisir les notes.</p>' + (ST.map(s => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module. Va dans Administration > Importer une liste d'étudiants.</p>")}</div>
+<div class=c>${e ? (ST.map((s, j) => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span><input inputmode=decimal value="${E(s.matricule in e.n ? e.n[s.matricule] : '')}" oninput="nt(${j},this)"></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module.</p>") : '<p>👆 Crée une évaluation (type + numéro) pour saisir les notes.</p>' + (ST.map(s => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module. Va dans Administration > Importer une liste d'étudiants.</p>")}</div>
 <div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button></div>`;
   upd();
 }
@@ -418,7 +422,7 @@ ${AF.filter(x => x.prof == p.id).map(x => `<span class=tg>${E(nm(x.module))} <a 
 ${p.role === 'admin' ? '' : `<div class=r><select id="s${p.id}">${opts}</select><button onclick="ad('${p.id}')">➕ Attribuer</button></div><button onclick="rl('${p.id}','${p.role == 'attente' ? 'enseignant' : 'attente'}')">${p.role == 'attente' ? '✅ Valider' : '⏸ Suspendre'}</button>`}</div>`).join('')}</div>
 ${[['filieres', '🏫 Filières'], ['departements', '🏢 Départements']].map(([k, t]) => `<div class=c><h3>${t}</h3>${liste(k).map((x, i) => `<span class=tg>${E(x)} <a onclick="lren('${k}',${i})">✏️</a> <a onclick="ldel('${k}',${i})">✕</a></span>`).join('')}<div class=r><input id=n_${k} placeholder="Ajouter…"><button onclick="ladd('${k}')">➕ Ajouter</button></div></div>`).join('')}
 <div class=c><h3>🎓 Étudiants inscrits (${INS.length})</h3>${INS.map(x => `<div class=l><span>${E(x.nom)} ${E(x.prenom)}<small>${E(x.matricule)} • ${E(x.filiere)} • ${E(x.departement)} • ${E(x.tel)}</small></span></div>`).join('') || '<p>Aucun étudiant inscrit pour le moment.</p>'}</div>
-<div class=c><h3>🎨 Réglages du site</h3>${CH.map(c => `<small>${E(c[1])}</small>${c[2] ? `<textarea id=r_${c[0]} rows=5>${E(R[c[0]])}</textarea>` : `<input id=r_${c[0]} value="${E(R[c[0]])}">`}`).join('')}<button onclick=regl()>Enregistrer les réglages</button><p id=mr></p></div>
+<div class=c><h3>🎨 Réglages du site</h3>${CH.map(c => `<small>${E(c[1])}</small>${c[2] ? `<textarea id=r_${c[0]} rows=5>${E(R[c[0]])}</textarea>` : `<input id=r_${c[0]} value="${E(R[c[0]])}">`}`).join('')}<small>📷 Photo du docteur (facultative)</small><input id=phf type=file accept="image/*"><button class=g onclick=photo()>Envoyer la photo</button><button class=g onclick=photo(1)>Retirer la photo</button><button onclick=regl()>Enregistrer les réglages</button><p id=mr></p></div>
 <div class=c><button onclick=expo()>💾 Télécharger la sauvegarde</button></div>`;
 }
 async function rl(id, r) { await db.from('profils').update({ role: r }).eq('id', id); admin() }
@@ -479,6 +483,24 @@ async function expo() {
   a.click();
 }
 
+/* ---------- Photo du docteur + partage WhatsApp ---------- */
+async function photo(del) {
+  let u = '';
+  if (!del) {
+    const f = $('phf').files[0];
+    if (!f) { $('mr').textContent = 'Choisis une image.'; return }
+    const r = await up(f, 'cours');
+    if (r.error) { $('mr').textContent = '❌ ' + r.error.message; return }
+    u = r.url;
+  }
+  const { error } = await db.from('reglages').upsert({ cle: 'photo', valeur: u });
+  if (!error) { R.photo = u; LS('R', R); appliquer() }
+  $('mr').textContent = error ? '❌ ' + error.message : (del ? '✅ Photo retirée' : '✅ Photo enregistrée');
+}
+const lienEtu = () => location.origin + location.pathname.replace(/[^\/]*$/, '');
+function partager() { window.open('https://wa.me/?text=' + encodeURIComponent((R.partage || DEF.partage) + ' ' + lienEtu()), '_blank') }
+const PARTAGE = () => `<div class=c style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Partage l'application</b><small>Envoie ce lien à tes camarades : ils pourront l'installer.</small></div><button class=wa onclick=partager()><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg> WhatsApp</button></div>`;
+
 /* ---------- Fond animé, guide vocal, installation ---------- */
 const THEMES = {
   maths: ['∫ x² dx', 'π', '√x', 'Σ', '∞', 'sin θ', 'x² + y² = r²', 'lim', 'Δ = b² − 4ac', 'a² + b² = c²', 'f′(x)', 'e^(iπ) + 1 = 0'],
@@ -492,7 +514,7 @@ function fondAnim() {
   f.innerHTML = '';
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const mots = (R.fond || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
-    .flatMap(k => THEMES[Object.keys(THEMES).find(t => t.startsWith(k.slice(0, 3)))] || [])
+    .reduce((acc, k) => acc.concat(THEMES[Object.keys(THEMES).find(t => t.startsWith(k.slice(0, 3)))] || []), [])
     .concat((R.fond_perso || '').split('\n').map(x => x.trim()).filter(Boolean));
   if (!mots.length) return;
   for (let i = 0; i < 18; i++) {
@@ -537,7 +559,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); DIP = e });
 addEventListener('appinstalled', () => { const b = $('inst'); if (b) b.style.display = 'none' });
 async function installer() {
   if (DIP) { DIP.prompt(); await DIP.userChoice; DIP = null }
-  else alert("Pour installer : sur Android, ouvre le menu ⋮ du navigateur puis « Installer l'application » ou « Ajouter à l'écran d'accueil ». Sur iPhone, touche Partager puis « Sur l'écran d'accueil ».");
+  else alert("Pour installer : ouvre ce site dans Google Chrome (Oppo, Samsung, Xiaomi…), touche le menu ⋮ puis « Installer l'application » ou « Ajouter à l'écran d'accueil ». Sur iPhone : Safari, bouton Partager puis « Sur l'écran d'accueil ».");
 }
 
 appliquer();
