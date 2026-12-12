@@ -19,6 +19,7 @@ const CONFIG = {
     partage: "📚 Cours, résultats et messages en ligne. Ouvre ce lien et installe l'application :",
     types: 'Devoir, Interrogation, Composition, Examen, TP',
     sur: '20',
+    annee: '2026-2027',
     icones: 'math=➗, phys=⚛️, chim=🧪, svt=🧬, info=💻, philo=🧠, angl=🇬🇧, fran=✍️, hist=🏛️, geo=🌍, bepc=🎓, termin=🏆, licen=🎓, exam=📝, prog=💻'
   }
 };
