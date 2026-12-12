@@ -60,11 +60,13 @@ const DEF = {
   titre: 'Docteur Abdou Dalibou', tel: '+227 97 98 20 56', btn_pv: 'Mes résultats (PV)', btn_ens: 'Espace docteur',
   message: '📢 Cours, devoirs et résultats en ligne • Docteur Abdou Dalibou • Consulte tes notes avec ton matricule',
   pubs: '📚|Cours en ligne|Lis et télécharge tes cours ici\n📄|Résultats|Consulte tes notes avec ton matricule\n🎓|Docteur Abdou Dalibou|Bienvenue sur la plateforme de mes cours',
+  filieres: 'Licence 1, Licence 2, Licence 3, Master', departements: 'Informatique, Mathématiques, Physique, Chimie',
   types: 'Devoir, Interrogation, Composition, Examen, TP', sur: '20',
   icones: 'math=➗, phys=⚛️, chim=🧪, svt=🧬, info=💻, philo=🧠, angl=🇬🇧, fran=✍️, hist=🏛️, geo=🌍, bepc=🎓, termin=🏆, licen=🎓, exam=📝, prog=💻'
 };
 const CH = [['titre', 'Titre du site'], ['tel', 'Téléphone'], ['btn_pv', 'Texte du bouton résultats'], ['btn_ens', "Texte du bouton enseignant (ex. Espace docteur)"],
-  ['message', 'Message défilant (bande jaune)'], ['pubs', 'Annonces du haut : une par ligne, icône | titre | sous-titre', 1],
+  ['message', 'Message défilant (bande jaune)'], ['pubs', 'Annonces et affiches : une par ligne, icône ou image (ex. affiches/a1.jpg) | titre | sous-titre', 1],
+  ['filieres', 'Filières proposées aux étudiants (séparées par des virgules)'], ['departements', 'Départements proposés aux étudiants (séparés par des virgules)'],
   ['types', "Types d'évaluation (séparés par des virgules)"], ['sur', 'Note maximale par défaut'], ['icones', 'Icônes des modules : mot=emoji, mot=emoji', 1]];
 const R = Object.assign({}, DEF, LS('R') || {});
 const COUL = [['#7c3aed', '#ec4899'], ['#0ea5e9', '#22c55e'], ['#f97316', '#ef4444'], ['#14b8a6', '#6366f1'], ['#eab308', '#f97316'], ['#ec4899', '#8b5cf6']];
@@ -88,7 +90,7 @@ async function regl() {
 }
 function pubs() {
   return R.pubs.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[1]).map((a, i) =>
-    `<div class=slide style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})"><div class=gros>${E(a[0])}</div><div><h3>${E(a[1])}</h3><p>${E(a[2] || '')}</p><a class=appel href="tel:${E(R.tel.replace(/\s/g, ''))}">📞 ${E(R.tel)}</a></div></div>`).join('');
+    `<div class=slide style="${IMG(a[0]) ? `background:linear-gradient(#0005,#0009),url('${E(a[0])}') center/cover` : `background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})`}">${IMG(a[0]) ? '' : `<div class=gros>${E(a[0])}</div>`}<div><h3>${E(a[1])}</h3><p>${E(a[2] || '')}</p><a class=appel href="tel:${E(R.tel.replace(/\s/g, ''))}">📞 ${E(R.tel)}</a></div></div>`).join('');
 }
 let K = 0;
 setInterval(() => {
@@ -100,7 +102,7 @@ async function accueil() {
   try { const { data } = await db.from('modules').select('*').order('nom'); if (data) { ALLM = data; LS('allm', data) } else ALLM = LS('allm') || [] } catch (e) { ALLM = LS('allm') || [] }
   const n = pubs().split('class=slide').length - 1; K = 0;
   A.innerHTML = `<div class=pub>${pubs()}<div class=pts>${'<i></i>'.repeat(n)}</div></div>
-<button class=l1 onclick=pv()>📄 ${E(R.btn_pv)}</button><button onclick=ens()>👨‍🏫 ${E(R.btn_ens)}</button>
+<button class=l1 onclick=etu()>🎓 Espace étudiant</button><button onclick=pv()>📄 ${E(R.btn_pv)}</button><button class=g onclick=ens()>👨‍🏫 ${E(R.btn_ens)}</button>
 <input id=q placeholder="🔎 Rechercher un cours…" oninput=filtre()>
 <div class=grille>${ALLM.map((m, i) => `<div class=dos data-n="${E(m.nom.toLowerCase())}" style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>`).join('')}</div>`;
   const s0 = document.querySelector('.slide'), p0 = document.querySelector('.pts i');
@@ -115,7 +117,7 @@ async function modPage(i) {
     if (session) { const r = await db.from('affectations').select('module').eq('prof', session.user.id).eq('module', m.id); peut = !!(r.data && r.data.length) }
   } catch (e) { }
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Retour</button><div class=c><h2>${ic(m.nom)} ${E(m.nom)}</h2>
-${(data || []).map(c => `<div class=fic><span>📕</span><b>${E(c.titre)}</b>${/^https?:\/\//.test(c.url) ? `<a class=lire target=_blank rel=noopener href="${E(c.url)}">Lire</a>` : ''}${peut ? `<button class=g onclick="dc(${c.id},${i})">🗑</button>` : ''}</div>`).join('') || '<p>Aucun cours pour le moment.</p>'}</div>
+${(data || []).map(c => `<div class=fic><span>${/youtu|vimeo|\.mp4/i.test(c.url) ? '🎬' : '📕'}</span><b>${E(c.titre)}</b>${/^https?:\/\//.test(c.url) ? `<a class=lire target=_blank rel=noopener href="${E(c.url)}">Lire</a>` : ''}${peut ? `<button class=g onclick="dc(${c.id},${i})">🗑</button>` : ''}</div>`).join('') || '<p>Aucun cours pour le moment.</p>'}</div>
 ${peut ? `<div class=c><h3>➕ Ajouter un cours (lien Google Drive)</h3><input id=ct placeholder="Titre du cours"><input id=cu placeholder="https://drive.google.com/..."><button onclick=ac(${i})>Ajouter</button><p id=mc></p></div>` : ''}`;
 }
 async function ac(i) {
@@ -126,16 +128,62 @@ async function ac(i) {
 }
 async function dc(id, i) { await db.from('cours').delete().eq('id', id); modPage(i) }
 
+/* ---------- Espace étudiant ---------- */
+let S = LS('etu'), PB = [];
+const IMG = x => /^https?:|\.(jpe?g|png|webp)$/i.test(x);
+const opt = l => R[l].split(',').map(x => x.trim()).filter(Boolean).map(x => `<option>${E(x)}</option>`).join('');
+const lien = () => location.origin + location.pathname + '#c=' + S.code;
+async function etu() {
+  if (S) return espace();
+  A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button>
+<div class=c><h2>🎓 Connexion étudiant</h2><input id=lm placeholder="Numéro de matricule"><button onclick=entre()>Entrer</button><p id=lmsg></p></div>
+<div class=c><h3>🆕 Première visite ? Inscris-toi</h3><input id=im1 placeholder="Numéro de matricule"><input id=in1 placeholder="Nom"><input id=ip1 placeholder="Prénom"><input id=it1 type=tel placeholder="Numéro de téléphone"><small>Filière</small><select id=if1>${opt('filieres')}</select><small>Département</small><select id=id1>${opt('departements')}</select><button onclick=inscr()>S'inscrire</button><p id=imsg></p></div>`;
+}
+async function entre() {
+  const { data } = await db.rpc('moi', { m: $('lm').value.trim(), c: '' });
+  if (!data || !data.length) { $('lmsg').textContent = 'Matricule non trouvé. Inscris-toi ci-dessous.'; return }
+  S = data[0]; LS('etu', S); espace();
+}
+async function inscr() {
+  const g = i => $(i).value.trim(), m = g('im1'), n = g('in1'), p = g('ip1'), t = g('it1');
+  if (!m || !n || !p || !t) { $('imsg').textContent = 'Remplis tous les champs.'; return }
+  const { data, error } = await db.rpc('inscrire', { m, n, p, t, f: g('if1'), d: g('id1') });
+  if (error) { $('imsg').textContent = /deja/.test(error.message) ? 'Ce matricule est déjà inscrit : utilise « Connexion ».' : '❌ ' + error.message; return }
+  S = { matricule: m, nom: n, prenom: p, filiere: g('if1'), departement: g('id1'), code: data }; LS('etu', S); espace();
+}
+async function espace() {
+  if (!ALLM.length) { try { const { data } = await db.from('modules').select('*').order('nom'); if (data) ALLM = data } catch (e) { ALLM = LS('allm') || [] } }
+  A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button>
+<div class=c><h2>👋 ${E(S.prenom)} ${E(S.nom)}</h2><small>${E(S.matricule)} • ${E(S.filiere)} • ${E(S.departement)}</small>
+${S.code ? `<small>🔗 Ton lien personnel (garde-le pour te connecter directement) :</small><input readonly value="${E(lien())}" onclick="this.select()">` : ''}
+<button class=g onclick=quitter()>Se déconnecter</button></div>
+<div class=c><h3>📚 Mes cours</h3><div class=grille>${ALLM.map((m, i) => (!m.filiere || m.filiere == S.filiere) ? `<div class=dos style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>` : '').join('')}</div></div>
+<div class=c><h3>📄 Mes résultats</h3><div id=rp>⏳</div></div>`;
+  voir(S.matricule, 'rp');
+}
+function quitter() { S = null; try { localStorage.removeItem('etu') } catch (e) { } accueil() }
+async function demarrer() {
+  const h = location.hash.match(/^#c=([0-9a-f]{32})$/);
+  if (h) {
+    try {
+      const { data } = await db.rpc('moi', { m: '', c: h[1] });
+      if (data && data.length) { S = Object.assign({}, data[0], { code: h[1] }); LS('etu', S); history.replaceState(null, '', location.pathname); return espace() }
+    } catch (e) { }
+  }
+  accueil();
+}
+
 /* ---------- Étudiants : résultats ---------- */
 function pv() {
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>📄 ${E(R.btn_pv)}</h2><input id=mat placeholder="Numéro de matricule"><button onclick=voir()>Voir mes notes</button><div id=m></div></div>`;
 }
-async function voir() {
-  const { data, error } = await db.rpc('pv', { m: $('mat').value.trim() });
-  if (error || !data || !data.length) { $('m').innerHTML = '<p>Aucun résultat. Vérifie ton matricule.</p>'; return }
+async function voir(mm, id) {
+  const T = $(id || 'm');
+  const { data, error } = await db.rpc('pv', { m: mm || $('mat').value.trim() });
+  if (error || !data || !data.length) { T.innerHTML = '<p>Aucun résultat publié pour le moment.</p>'; return }
   const o = {};
   data.forEach(r => (o[r.module] = o[r.module] || []).push(r));
-  $('m').innerHTML = `<h3>🎓 ${E(data[0].nom)}</h3>` + Object.entries(o).map(([m, l]) =>
+  T.innerHTML = `<h3>🎓 ${E(data[0].nom)}</h3>` + Object.entries(o).map(([m, l]) =>
     `<h3>📘 ${E(m)}</h3>` + l.map(r => `<div class=l><span>${E(r.eval)}</span><b>${r.note}/${r.sur}</b></div>`).join('')).join('');
 }
 
@@ -186,6 +234,8 @@ async function saisie(i) {
   } catch (e) { }
   ST = LS('e:' + M.id) || [];
   EV = LS('n:' + M.id) || { cur: '', ev: {} };
+  PB = [];
+  try { const { data } = await db.from('publications').select('eval').eq('module', M.id); if (data) PB = data.map(x => x.eval) } catch (e) { }
   draw();
 }
 const sv = () => LS('n:' + M.id, EV);
@@ -203,12 +253,19 @@ function draw() {
   A.innerHTML = `<button class=g onclick=ens()>⬅ Retour</button>
 <div class=c><h2>📂 ${E(M.nom)}</h2><small>👥 ${ST.length} étudiant(s)${e ? ' • ' + Object.keys(e.n).length + ' note(s) saisie(s)' : ''}</small>
 <select onchange="EV.cur=this.value;sv();draw()">${ks.map(k => `<option${k == EV.cur ? ' selected' : ''}>${E(k)}</option>`).join('')}</select>
-<small>➕ Nouvelle évaluation</small>
+${e ? `<button class=g onclick=pubTog()>${PB.includes(EV.cur) ? '🔒 Retirer la publication du PV' : '📢 Publier le PV aux étudiants'}</button>` : ''}<small>➕ Nouvelle évaluation</small>
 <div class=r><select id=ty>${types().map(t => `<option>${t}</option>`).join('')}</select><input id=lb placeholder="N° (ex. 1)"><input id=sr type=number value=${E(R.sur)}></div>
 <button onclick=cree()>Créer</button></div>
 <div class=c>${e ? (ST.map((s, j) => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span><input inputmode=decimal value="${E(e.n[s.matricule] ?? '')}" oninput="nt(${j},this)"></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module.</p>") : '<p>Crée une évaluation pour commencer.</p>'}</div>
 <div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button></div>`;
   upd();
+}
+async function pubTog() {
+  const k = EV.cur, e = EV.ev[k];
+  if (!e || !e.s) { upd("Envoie d'abord les notes au serveur."); return }
+  const r = PB.includes(k) ? await db.from('publications').delete().eq('module', M.id).eq('eval', k) : await db.from('publications').insert({ module: M.id, eval: k });
+  if (r.error) { upd('❌ ' + r.error.message); return }
+  PB = PB.includes(k) ? PB.filter(x => x != k) : PB.concat(k); draw();
 }
 function cree() {
   const k = ($('ty').value + ' ' + $('lb').value.replace(/[;"]/g, ' ').trim()).trim().slice(0, 40);
@@ -251,23 +308,25 @@ window.addEventListener('online', sync);
 
 /* ---------- Administration ---------- */
 async function admin() {
-  const [a, b, c] = await Promise.all([
-    db.from('profils').select('*').order('email'), db.from('modules').select('*').order('nom'), db.from('affectations').select('prof,module')]);
+  const [a, b, c, d] = await Promise.all([
+    db.from('profils').select('*').order('email'), db.from('modules').select('*').order('nom'), db.from('affectations').select('prof,module'), db.from('inscrits').select('*').order('nom').limit(300)]);
+  const INS = d.data || [];
   PF = a.data || []; MD = b.data || []; AF = c.data || [];
   const nm = id => (MD.find(m => m.id == id) || {}).nom, opts = MD.map(m => `<option value=${m.id}>${E(m.nom)}</option>`).join('');
   A.innerHTML = `<button class=g onclick=ens()>⬅ Retour</button>
-<div class=c><h3>📂 Modules</h3><div class=r><input id=nmod placeholder="Nom du module (ex. Algèbre L1)"><button onclick=nmod()>Ajouter</button></div>${MD.map(m => `<span class=tg>${E(m.nom)}</span>`).join('')}</div>
+<div class=c><h3>📂 Modules</h3><div class=r><input id=nmod placeholder="Nom du module (ex. Algèbre L1)"></div><select id=nfil><option value="">Pour toutes les filières</option>${opt('filieres')}</select><button onclick=nmod()>Ajouter le module</button><div>${MD.map(m => `<span class=tg>${E(m.nom)}${m.filiere ? ' • ' + E(m.filiere) : ''}</span>`).join('')}</div></div>
 <div class=c><h3>👥 Importer une liste d'étudiants</h3><select id=im>${opts}</select><textarea id=li rows=6 placeholder="matricule;nom   (une ligne par étudiant)"></textarea><button onclick=imp()>Importer</button><p id=mi></p></div>
 <div class=c><h3>👨‍🏫 Enseignants</h3>${PF.map(p => `<div class=ens><b>${E(p.nom || p.email)}</b><small>${E(p.email)} • ${p.role}</small>
 ${AF.filter(x => x.prof == p.id).map(x => `<span class=tg>${E(nm(x.module))} <a onclick="rm('${p.id}',${x.module})">✕</a></span>`).join('')}
 ${p.role === 'admin' ? '' : `<div class=r><select id="s${p.id}">${opts}</select><button onclick="ad('${p.id}')">➕ Attribuer</button></div><button onclick="rl('${p.id}','${p.role == 'attente' ? 'enseignant' : 'attente'}')">${p.role == 'attente' ? '✅ Valider' : '⏸ Suspendre'}</button>`}</div>`).join('')}</div>
+<div class=c><h3>🎓 Étudiants inscrits (${INS.length})</h3>${INS.map(x => `<div class=l><span>${E(x.nom)} ${E(x.prenom)}<small>${E(x.matricule)} • ${E(x.filiere)} • ${E(x.departement)} • ${E(x.tel)}</small></span></div>`).join('') || '<p>Aucun étudiant inscrit pour le moment.</p>'}</div>
 <div class=c><h3>🎨 Réglages du site</h3>${CH.map(c => `<small>${E(c[1])}</small>${c[2] ? `<textarea id=r_${c[0]} rows=5>${E(R[c[0]])}</textarea>` : `<input id=r_${c[0]} value="${E(R[c[0]])}">`}`).join('')}<button onclick=regl()>Enregistrer les réglages</button><p id=mr></p></div>
 <div class=c><button onclick=expo()>💾 Télécharger la sauvegarde</button></div>`;
 }
 async function rl(id, r) { await db.from('profils').update({ role: r }).eq('id', id); admin() }
 async function ad(id) { const v = +$('s' + id).value; if (v) await db.from('affectations').upsert({ prof: id, module: v }); admin() }
 async function rm(id, m) { await db.from('affectations').delete().eq('prof', id).eq('module', m); admin() }
-async function nmod() { const n = $('nmod').value.trim(); if (n) await db.from('modules').insert({ nom: n }); admin() }
+async function nmod() { const n = $('nmod').value.trim(); if (n) await db.from('modules').insert({ nom: n, filiere: $('nfil').value || null }); admin() }
 async function imp() {
   const m = +$('im').value;
   const rows = $('li').value.split('\n').map(l => l.split(/[;,\t]/).map(x => x.trim())).filter(r => r[0] && r[0].toLowerCase() != 'matricule')
@@ -283,7 +342,7 @@ async function tout(t) {
 }
 async function expo() {
   const o = {};
-  for (const t of ['profils', 'modules', 'affectations', 'etudiants', 'notes', 'cours', 'reglages']) o[t] = await tout(t);
+  for (const t of ['profils', 'modules', 'affectations', 'etudiants', 'notes', 'cours', 'reglages', 'inscrits', 'publications']) o[t] = await tout(t);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' }));
   a.download = 'sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -291,6 +350,6 @@ async function expo() {
 }
 
 appliquer();
-charger().then(accueil);
+charger().then(demarrer);
 if (navigator.onLine) sync();
 </script>
