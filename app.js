@@ -73,7 +73,7 @@ async function modPage(i) {
   } catch (e) { }
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Retour</button><div class=c><h2>${ic(m.nom)} ${E(m.nom)}</h2>
 ${(data || []).map(c => `<div class=fic><span>${/youtu|vimeo|\.mp4/i.test(c.url) ? '🎬' : '📕'}</span><b>${E(c.titre)}</b>${/^https?:\/\//.test(c.url) ? `<a class=lire target=_blank rel=noopener href="${E(c.url)}">Lire</a>` : ''}${peut ? `<button class=g onclick="dc(${c.id},${i})">🗑</button>` : ''}</div>`).join('') || '<p>Aucun cours pour le moment.</p>'}</div>
-${peut ? `<div class=c><h3>➕ Ajouter un cours</h3><input id=ct placeholder="Titre du cours"><small>📁 Fichier du téléphone ou de l'ordinateur (PDF, Word, image, vidéo…)</small><input id=cf type=file><small>… ou un lien (Google Drive, YouTube)</small><input id=cu placeholder="https://..."><button onclick=ac(${i})>Ajouter</button><p id=mc></p></div>` : ''}`;
+${peut ? `<div class=c><h3>➕ Ajouter un cours</h3><input id=ct placeholder="Titre du cours"><small>📁 Fichier du téléphone ou de l'ordinateur (PDF, Word, image, vidéo…), 25 Mo maximum</small><input id=cf type=file><small>… ou un lien (Google Drive, YouTube)</small><input id=cu placeholder="https://..."><button onclick=ac(${i})>Ajouter</button><p id=mc></p></div>` : ''}`;
 }
 async function ac(i) {
   const t = $('ct').value.trim(), f = $('cf').files[0]; let u = $('cu').value.trim();
@@ -281,7 +281,7 @@ async function ens() {
     if (data) { MODS = data.map(a => ({ id: a.module, nom: a.modules.nom })); LS('mods', MODS) } else MODS = LS('mods') || [];
   } catch (e) { MODS = LS('mods') || [] }
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>👋 ${E(P.nom || U.email)}</h2><button class=g onclick=sortir()>Se déconnecter</button></div>
-<div class=c><h3>📂 Mes modules</h3>${MODS.map((m, i) => `<button onclick=saisie(${i})>${E(m.nom)}</button><button class=g onclick=cm(${m.id})>📚 Cours</button>`).join('') || '<p>Aucun module attribué.</p>'}</div>
+<div class=c><h3>📂 Mes modules</h3>${MODS.map((m, i) => `<button onclick=saisie(${i})>${E(m.nom)}</button><button class=l1 onclick=cm(${m.id})>📤 Ajouter un cours</button>`).join('') || '<p>Aucun module attribué.</p>'}</div>
 <div class=c>${estAdmin(P.role) ? '<button onclick=admin()>⚙️ Administration</button>' : ''}<button onclick=inbox()>💬 Messages</button></div>
 ${estAdmin(P.role) ? PARTAGE() : ''}<div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button><button id=inst class=l1 style="${STANDALONE ? 'display:none' : ''}" onclick=installer()>📲 Installer l'application</button></div>`;
   upd();
