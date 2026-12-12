@@ -35,6 +35,12 @@ small{display:block;color:#94a3b8}.x{border-color:#ef4444!important}
 .lire{background:linear-gradient(90deg,#22c55e,#10b981);color:#fff;padding:7px 12px;border-radius:999px;text-decoration:none;font-weight:700}
 .bande{position:fixed;left:0;right:0;bottom:0;background:#facc15;color:#111;font-weight:700;overflow:hidden;white-space:nowrap;padding:12px 0}
 .bande span{display:inline-block;padding-left:100%;animation:defile 22s linear infinite}
+.chat{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.b{max-width:82%;padding:8px 12px;border-radius:14px;background:#334155;align-self:flex-start;word-break:break-word}
+.b.m{align-self:flex-end;background:#15803d}
+.b img{max-width:100%;border-radius:10px;display:block;margin-top:4px}.b audio{max-width:100%}
+.b small{font-size:.7rem;text-align:right}
+.cmp{display:flex;gap:6px;align-items:center}.cmp input{flex:1;margin:0}.cmp button{margin:0;padding:11px 14px}
 @keyframes fond{50%{background-position:100% 50%}}
 @keyframes bond{50%{transform:translateY(-10px)}}
 @keyframes defile{to{transform:translateX(-100%)}}
@@ -117,15 +123,91 @@ async function modPage(i) {
   } catch (e) { }
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Retour</button><div class=c><h2>${ic(m.nom)} ${E(m.nom)}</h2>
 ${(data || []).map(c => `<div class=fic><span>${/youtu|vimeo|\.mp4/i.test(c.url) ? '🎬' : '📕'}</span><b>${E(c.titre)}</b>${/^https?:\/\//.test(c.url) ? `<a class=lire target=_blank rel=noopener href="${E(c.url)}">Lire</a>` : ''}${peut ? `<button class=g onclick="dc(${c.id},${i})">🗑</button>` : ''}</div>`).join('') || '<p>Aucun cours pour le moment.</p>'}</div>
-${peut ? `<div class=c><h3>➕ Ajouter un cours (lien Google Drive)</h3><input id=ct placeholder="Titre du cours"><input id=cu placeholder="https://drive.google.com/..."><button onclick=ac(${i})>Ajouter</button><p id=mc></p></div>` : ''}`;
+${peut ? `<div class=c><h3>➕ Ajouter un cours</h3><input id=ct placeholder="Titre du cours"><small>📁 Fichier du téléphone ou de l'ordinateur (PDF, Word, image, vidéo…)</small><input id=cf type=file><small>… ou un lien (Google Drive, YouTube)</small><input id=cu placeholder="https://..."><button onclick=ac(${i})>Ajouter</button><p id=mc></p></div>` : ''}`;
 }
 async function ac(i) {
-  const t = $('ct').value.trim(), u = $('cu').value.trim();
-  if (!t || !/^https?:\/\//.test(u)) { $('mc').textContent = 'Titre et lien (https://...) obligatoires.'; return }
+  const t = $('ct').value.trim(), f = $('cf').files[0]; let u = $('cu').value.trim();
+  if (!t || (!f && !/^https?:\/\//.test(u))) { $('mc').textContent = 'Titre + (fichier ou lien https://...) obligatoires.'; return }
+  if (f) { $('mc').textContent = '⏳ Envoi du fichier…'; const r = await up(f, 'cours'); if (r.error) { $('mc').textContent = '❌ ' + r.error.message; return } u = r.url }
   const { error } = await db.from('cours').insert({ module: ALLM[i].id, titre: t, url: u });
   error ? $('mc').textContent = '❌ ' + error.message : modPage(i);
 }
 async function dc(id, i) { await db.from('cours').delete().eq('id', id); modPage(i) }
+
+/* ---------- Fichiers en ligne + messagerie ---------- */
+async function up(f, dir) {
+  const nom = dir + '/' + crypto.randomUUID() + '-' + f.name.replace(/[^\w.\-]+/g, '_');
+  const { error } = await db.storage.from('fichiers').upload(nom, f, { contentType: f.type || undefined });
+  return error ? { error } : { url: db.storage.from('fichiers').getPublicUrl(nom).data.publicUrl };
+}
+let CHT = null, CM = '', INB = [], NOMS = {}, REC = null;
+const COMPO = `<div class=cmp><input id=mt placeholder="Écris un message…"><button class=g onclick="$('mf').click()">📎</button><button class=g id=mv onclick=voc()>🎤</button><button onclick=env()>➤</button></div><input id=mf type=file hidden onchange=envf()><small id=ms></small>`;
+function bulles(rows, moi) {
+  return rows.map(r => {
+    const ok = r.fichier && /^https?:\/\//.test(r.fichier);
+    const pj = !ok ? '' : r.type == 'image' ? `<a href="${E(r.fichier)}" target=_blank><img src="${E(r.fichier)}"></a>` : r.type == 'audio' ? `<audio controls src="${E(r.fichier)}"></audio>` : `<a class=lire target=_blank href="${E(r.fichier)}">📎 Ouvrir le fichier</a>`;
+    return `<div class="b${r.de == moi ? ' m' : ''}">${r.texte ? E(r.texte) : ''}${pj}<small>${new Date(r.cree).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></div>`;
+  }).join('');
+}
+async function rafr() {
+  const x = $('cx'); if (!CHT || !x) return;
+  let rows;
+  if (CHT == 'e') rows = (await db.rpc('msg_liste', { c: S.code })).data || [];
+  else rows = (await db.from('messages').select('*').eq('matricule', CM).order('id')).data || [];
+  if (x.dataset.n == rows.length) return;
+  x.innerHTML = bulles(rows, CHT == 'e' ? 'etudiant' : 'docteur'); x.dataset.n = rows.length; x.scrollTop = x.scrollHeight;
+}
+setInterval(rafr, 5000);
+function chatE() {
+  if (!S || !S.code) { A.innerHTML = `<button class=g onclick=espace()>⬅ Retour</button><div class=c><p>Pour écrire au docteur, ouvre ton <b>lien personnel</b> (reçu à l'inscription).</p></div>`; return }
+  CHT = 'e';
+  A.innerHTML = `<button class=g onclick="CHT=null;espace()">⬅ Retour</button><div class=c><h3>💬 Messages avec le docteur</h3><div class=chat id=cx></div>${COMPO}</div>`;
+  rafr();
+}
+async function inbox() {
+  CHT = null;
+  const [a, b] = await Promise.all([db.from('messages').select('*').order('id', { ascending: false }).limit(500), db.from('inscrits').select('matricule,nom,prenom')]);
+  NOMS = {}; (b.data || []).forEach(x => NOMS[x.matricule.toLowerCase()] = x.nom + ' ' + x.prenom);
+  const seen = {}; INB = [];
+  (a.data || []).forEach(r => { const k = r.matricule.toLowerCase(); if (!seen[k]) { seen[k] = 1; INB.push(r) } });
+  A.innerHTML = `<button class=g onclick=ens()>⬅ Retour</button><div class=c><h3>💬 Messages des étudiants</h3>${INB.map((r, i) => `<div class=l onclick="conv(${i})" style="cursor:pointer"><span>${E(NOMS[r.matricule.toLowerCase()] || r.matricule)}<small>${r.de == 'etudiant' ? '' : 'Vous : '}${E(r.texte || (r.type == 'image' ? '📷 Photo' : r.type == 'audio' ? '🎤 Vocal' : '📎 Fichier'))}</small></span></div>`).join('') || '<p>Aucun message pour le moment.</p>'}</div>`;
+}
+function conv(i) {
+  CM = INB[i].matricule; CHT = 'd';
+  A.innerHTML = `<button class=g onclick="CHT=null;inbox()">⬅ Retour</button><div class=c><h3>💬 ${E(NOMS[CM.toLowerCase()] || CM)}</h3><div class=chat id=cx></div>${COMPO}</div>`;
+  rafr();
+}
+async function post(t, f, ty) {
+  const r = CHT == 'e' ? await db.rpc('msg_envoi', { c: S.code, t: t || '', f: f || '', ty: ty || '' })
+    : await db.from('messages').insert({ matricule: CM, de: 'docteur', texte: t || null, fichier: f || null, type: ty || null });
+  $('ms').textContent = r.error ? '❌ ' + r.error.message : '';
+  const x = $('cx'); if (x) x.dataset.n = ''; rafr();
+}
+function env() { const t = $('mt').value.trim(); if (!t) return; $('mt').value = ''; post(t) }
+async function envf() {
+  const f = $('mf').files[0]; if (!f) return;
+  $('ms').textContent = '⏳ Envoi…';
+  const r = await up(f, 'chat'); $('mf').value = '';
+  if (r.error) { $('ms').textContent = '❌ ' + r.error.message; return }
+  post('', r.url, f.type.startsWith('image/') ? 'image' : f.type.startsWith('audio/') ? 'audio' : 'file');
+}
+async function voc() {
+  if (REC) { REC.stop(); return }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true }), ch = [];
+    REC = new MediaRecorder(st);
+    REC.ondataavailable = e => ch.push(e.data);
+    REC.onstop = async () => {
+      st.getTracks().forEach(t => t.stop()); const mime = REC.mimeType || 'audio/webm'; REC = null;
+      const mv = $('mv'); if (mv) mv.textContent = '🎤';
+      $('ms').textContent = '⏳ Envoi…';
+      const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+      const r = await up(new File([new Blob(ch, { type: mime })], 'vocal.' + ext, { type: mime }), 'chat');
+      r.error ? $('ms').textContent = '❌ ' + r.error.message : post('', r.url, 'audio');
+    };
+    REC.start(); $('mv').textContent = '⏹ Envoyer';
+  } catch (e) { $('ms').textContent = 'Micro non autorisé.' }
+}
 
 /* ---------- Espace étudiant ---------- */
 let S = LS('etu'), PB = [];
@@ -155,7 +237,7 @@ async function espace() {
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button>
 <div class=c><h2>👋 ${E(S.prenom)} ${E(S.nom)}</h2><small>${E(S.matricule)} • ${E(S.filiere)} • ${E(S.departement)}</small>
 ${S.code ? `<small>🔗 Ton lien personnel (garde-le pour te connecter directement) :</small><input readonly value="${E(lien())}" onclick="this.select()">` : ''}
-<button class=g onclick=quitter()>Se déconnecter</button></div>
+<button onclick=chatE()>💬 Écrire au docteur</button><button class=g onclick=quitter()>Se déconnecter</button></div>
 <div class=c><h3>📚 Mes cours</h3><div class=grille>${ALLM.map((m, i) => (!m.filiere || m.filiere == S.filiere) ? `<div class=dos style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>` : '').join('')}</div></div>
 <div class=c><h3>📄 Mes résultats</h3><div id=rp>⏳</div></div>`;
   voir(S.matricule, 'rp');
@@ -210,7 +292,7 @@ async function ens() {
   } catch (e) { MODS = LS('mods') || [] }
   A.innerHTML = `<button class=g onclick=accueil()>⬅ Accueil</button><div class=c><h2>👋 ${E(P.nom || U.email)}</h2><button class=g onclick=sortir()>Se déconnecter</button></div>
 <div class=c><h3>📂 Mes modules</h3>${MODS.map((m, i) => `<button onclick=saisie(${i})>${E(m.nom)}</button>`).join('') || '<p>Aucun module attribué.</p>'}</div>
-${P.role === 'admin' ? '<div class=c><button onclick=admin()>⚙️ Administration</button></div>' : ''}
+${P.role === 'admin' ? '<div class=c><button onclick=admin()>⚙️ Administration</button><button onclick=inbox()>💬 Messages</button></div>' : ''}
 <div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button></div>`;
   upd();
 }
@@ -374,7 +456,7 @@ async function tout(t) {
 }
 async function expo() {
   const o = {};
-  for (const t of ['profils', 'modules', 'affectations', 'etudiants', 'notes', 'cours', 'reglages', 'inscrits', 'publications']) o[t] = await tout(t);
+  for (const t of ['profils', 'modules', 'affectations', 'etudiants', 'notes', 'cours', 'reglages', 'inscrits', 'publications', 'messages']) o[t] = await tout(t);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' }));
   a.download = 'sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
