@@ -2,17 +2,20 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7c3aed">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Docteur Abdou Dalibou</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#fff;padding-bottom:70px}
-.top{padding:22px 16px 14px;text-align:center;cursor:pointer;background:linear-gradient(120deg,#7c3aed,#ec4899,#f97316,#7c3aed);background-size:300% 300%;animation:fond 8s ease infinite}
+.top{position:relative;padding:38px 16px 14px;text-align:center;cursor:pointer;background:linear-gradient(120deg,#7c3aed,#ec4899,#f97316,#7c3aed);background-size:300% 300%;animation:fond 8s ease infinite}
 .top h1{margin:0;font-size:1.7rem;text-shadow:0 2px 8px #0006}
 .wrap{padding:14px;max-width:760px;margin:auto}
 button{border:0;border-radius:999px;padding:12px 16px;font-weight:700;color:#fff;background:linear-gradient(90deg,#7c3aed,#ec4899);margin:4px 6px 4px 0;font-size:1rem}
 button.g{background:#475569}.l1{background:linear-gradient(90deg,#22c55e,#10b981)}
 input,select,textarea{width:100%;padding:12px;margin:5px 0;border-radius:14px;border:2px solid #7c3aed;background:#1e293b;color:#fff;font-size:1rem}
-.c{background:#1e293b;border-radius:18px;padding:16px;margin:12px 0}
+.c{background:#1e293bdd;border-radius:18px;padding:16px;margin:12px 0}
 .l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #334155}
 .l input{width:90px;margin:0;text-align:center}
 .r{display:flex;gap:6px}.r>*{flex:1}
@@ -41,11 +44,17 @@ small{display:block;color:#94a3b8}.x{border-color:#ef4444!important}
 .b img{max-width:100%;border-radius:10px;display:block;margin-top:4px}.b audio{max-width:100%}
 .b small{font-size:.7rem;text-align:right}
 .cmp{display:flex;gap:6px;align-items:center}.cmp input{flex:1;margin:0}.cmp button{margin:0;padding:11px 14px}
+#fond{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#fond span{position:absolute;top:100%;opacity:.17;font-family:Georgia,serif;white-space:nowrap;animation:monte linear infinite}
+.wrap{position:relative;z-index:1}.bande{z-index:5}
+.vb{position:absolute;top:8px;right:8px;display:flex;gap:4px}.vb button{margin:0;padding:6px 10px;background:#0006;font-size:1rem}
+@keyframes monte{to{transform:translateY(-125vh) rotate(18deg)}}
 @keyframes fond{50%{background-position:100% 50%}}
 @keyframes bond{50%{transform:translateY(-10px)}}
 @keyframes defile{to{transform:translateX(-100%)}}
 </style>
-<div class="top" onclick="accueil()"><h1 id="ti">📚</h1></div>
+<div id="fond"></div>
+<div class="top" onclick="accueil()"><h1 id="ti">📚</h1><div class="vb"><button id="vx" onclick="event.stopPropagation();voixTog()">🔊</button><button onclick="event.stopPropagation();repeter()">🔁</button></div></div>
 <main id="app" class="wrap"></main>
 <div class="bande"><span id="bd"></span></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -67,12 +76,14 @@ const DEF = {
   message: '📢 Cours, devoirs et résultats en ligne • Docteur Abdou Dalibou • Consulte tes notes avec ton matricule',
   pubs: '📚|Cours en ligne|Lis et télécharge tes cours ici\n📄|Résultats|Consulte tes notes avec ton matricule\n🎓|Docteur Abdou Dalibou|Bienvenue sur la plateforme de mes cours',
   filieres: 'Licence 1, Licence 2, Licence 3, Master', departements: 'Informatique, Mathématiques, Physique, Chimie',
+  fond: 'maths, physique, info', fond_perso: '',
   types: 'Devoir, Interrogation, Composition, Examen, TP', sur: '20',
   icones: 'math=➗, phys=⚛️, chim=🧪, svt=🧬, info=💻, philo=🧠, angl=🇬🇧, fran=✍️, hist=🏛️, geo=🌍, bepc=🎓, termin=🏆, licen=🎓, exam=📝, prog=💻'
 };
 const CH = [['titre', 'Titre du site'], ['tel', 'Téléphone'], ['btn_pv', 'Texte du bouton résultats'], ['btn_ens', "Texte du bouton enseignant (ex. Espace docteur)"],
   ['message', 'Message défilant (bande jaune)'], ['pubs', 'Annonces et affiches : une par ligne, icône ou image (ex. affiches/a1.jpg) | titre | sous-titre', 1],
-  ['types', "Types d'évaluation (séparés par des virgules)"], ['sur', 'Note maximale par défaut'], ['icones', 'Icônes des modules : mot=emoji, mot=emoji', 1]];
+  ['types', "Types d'évaluation (séparés par des virgules)"], ['sur', 'Note maximale par défaut'], ['icones', 'Icônes des modules : mot=emoji, mot=emoji', 1],
+  ['fond', 'Fond animé : thèmes parmi maths, physique, chimie, info, bio (séparés par des virgules ; vide = aucun)'], ['fond_perso', 'Formules ou mots à ajouter au fond animé (un par ligne)', 1]];
 const R = Object.assign({}, DEF, LS('R') || {});
 const COUL = [['#7c3aed', '#ec4899'], ['#0ea5e9', '#22c55e'], ['#f97316', '#ef4444'], ['#14b8a6', '#6366f1'], ['#eab308', '#f97316'], ['#ec4899', '#8b5cf6']];
 let ALLM = [];
@@ -82,7 +93,7 @@ function ic(n) {
   for (const p of R.icones.split(',')) { const [k, v] = p.split('='); if (k && v && n.includes(k.trim().toLowerCase())) return v.trim() }
   return '📁';
 }
-function appliquer() { $('ti').textContent = '📚 ' + R.titre; document.title = R.titre; $('bd').textContent = R.message }
+function appliquer() { $('ti').textContent = '📚 ' + R.titre; document.title = R.titre; $('bd').textContent = R.message; fondAnim() }
 async function charger() {
   try { const { data } = await db.from('reglages').select('*'); if (data && data.length) { data.forEach(r => R[r.cle] = r.valeur); LS('R', R) } } catch (e) { }
   appliquer();
@@ -107,7 +118,7 @@ async function accueil() {
   try { const { data } = await db.from('modules').select('*').order('nom'); if (data) { ALLM = data; LS('allm', data) } else ALLM = LS('allm') || [] } catch (e) { ALLM = LS('allm') || [] }
   const n = pubs().split('class=slide').length - 1; K = 0;
   A.innerHTML = `<div class=pub>${pubs()}<div class=pts>${'<i></i>'.repeat(n)}</div></div>
-<button class=l1 onclick=etu()>🎓 Espace étudiant</button><button onclick=pv()>📄 ${E(R.btn_pv)}</button><button class=g onclick=ens()>👨‍🏫 ${E(R.btn_ens)}</button>
+<button class=l1 onclick=etu()>🎓 Espace étudiant</button><button onclick=pv()>📄 ${E(R.btn_pv)}</button><button class=g onclick=ens()>👨‍🏫 ${E(R.btn_ens)}</button><button id=inst class=l1 style="${STANDALONE ? 'display:none' : ''}" onclick=installer()>📲 Installer l'application</button>
 <input id=q placeholder="🔎 Rechercher un cours…" oninput=filtre()>
 <div class=grille>${ALLM.map((m, i) => `<div class=dos data-n="${E(m.nom.toLowerCase())}" style="background:linear-gradient(135deg,${COUL[i % 6][0]},${COUL[i % 6][1]})" onclick=modPage(${i})><span class=ic>${ic(m.nom)}</span>${E(m.nom)}</div>`).join('')}</div>`;
   const s0 = document.querySelector('.slide'), p0 = document.querySelector('.pts i');
@@ -461,6 +472,65 @@ async function expo() {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' }));
   a.download = 'sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
   a.click();
+}
+
+/* ---------- Fond animé, guide vocal, installation ---------- */
+const THEMES = {
+  maths: ['∫ x² dx', 'π', '√x', 'Σ', '∞', 'sin θ', 'x² + y² = r²', 'lim', 'Δ = b² − 4ac', 'a² + b² = c²', 'f′(x)', 'e^(iπ) + 1 = 0'],
+  physique: ['E = mc²', 'F = ma', 'λ', 'ΔE', 'v = d/t', 'Ω', 'ħ', 'U = RI', 'g = 9,8 m/s²', 'P = F/S', 'Q = mcΔT'],
+  chimie: ['H₂O', 'NaCl', 'CO₂', 'pH', 'C₆H₁₂O₆', 'Fe²⁺', 'O₂', 'H₂SO₄', '2H₂ + O₂ → 2H₂O'],
+  info: ['</>', '{ }', '0110101', 'if (x) {…}', 'print()', 'for i in range', '#include', 'SELECT *', 'while True:', 'int main()'],
+  bio: ['ADN', 'ATP', 'CO₂ + H₂O', 'cellule', 'ARN', 'chlorophylle']
+};
+function fondAnim() {
+  const f = $('fond'); if (!f) return;
+  f.innerHTML = '';
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const mots = (R.fond || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+    .flatMap(k => THEMES[Object.keys(THEMES).find(t => t.startsWith(k.slice(0, 3)))] || [])
+    .concat((R.fond_perso || '').split('\n').map(x => x.trim()).filter(Boolean));
+  if (!mots.length) return;
+  for (let i = 0; i < 18; i++) {
+    const e = document.createElement('span');
+    e.textContent = mots[Math.floor(Math.random() * mots.length)];
+    e.style.cssText = `left:${Math.random() * 90}%;font-size:${14 + Math.random() * 22}px;color:${COUL[i % 6][0]};animation-duration:${14 + Math.random() * 18}s;animation-delay:-${Math.random() * 30}s`;
+    f.appendChild(e);
+  }
+}
+let VOIX = LS('voix') !== false, DERN = '';
+function dire(t) {
+  if (t) DERN = t;
+  $('vx').textContent = VOIX ? '🔊' : '🔇';
+  if (!VOIX || !t || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u);
+}
+function voixTog() { VOIX = !VOIX; LS('voix', VOIX); if (VOIX) dire(DERN); else { if ('speechSynthesis' in window) speechSynthesis.cancel(); $('vx').textContent = '🔇' } }
+function repeter() { const v = VOIX; VOIX = true; dire(DERN); VOIX = v; $('vx').textContent = VOIX ? '🔊' : '🔇' }
+const GUIDE = {
+  accueil: () => `Bienvenue. ${R.titre}. Touchez Espace étudiant pour vous inscrire ou vous connecter, Résultats pour voir vos notes, ou choisissez une matière pour lire ses cours.`,
+  etu: () => S ? GUIDE.espace() : "Espace étudiant. Si vous êtes déjà inscrit, écrivez votre numéro de matricule, puis touchez Entrer. Sinon, remplissez tous les champs du formulaire d'inscription : matricule, nom, prénom, téléphone, filière et département, puis touchez S'inscrire.",
+  espace: () => "Voici votre espace. Choisissez une matière pour lire ses cours. Vos résultats publiés sont plus bas. Touchez Écrire au docteur pour envoyer un message, un vocal, une photo ou un fichier.",
+  pv: () => "Écrivez votre numéro de matricule, puis touchez Voir mes notes. Seuls les résultats publiés par le docteur s'affichent.",
+  modPage: () => "Voici les cours de cette matière. Touchez Lire pour ouvrir un cours. Si vous êtes le docteur, vous pouvez ajouter un cours, avec un fichier ou un lien.",
+  ens: () => !U ? "Espace docteur. Écrivez votre e-mail et votre mot de passe, puis touchez Se connecter, ou touchez Créer mon compte." : (!P || P.role === 'attente') ? "Votre compte attend la validation de l'administrateur." : "Choisissez un module pour saisir les notes. L'administrateur peut ouvrir l'administration ou les messages.",
+  saisie: () => "Choisissez ou créez une évaluation, saisissez les notes, puis touchez Envoyer au serveur. Sans connexion, les notes sont gardées sur le téléphone et envoyées plus tard. Touchez Publier pour que les étudiants voient leurs notes.",
+  admin: () => "Administration. Ajoutez des matières, gérez les filières, les départements et les enseignants, importez les listes d'étudiants, ou changez les réglages du site.",
+  chatE: () => "Messagerie. Écrivez votre message puis touchez la flèche. Touchez le trombone pour joindre une photo ou un fichier, ou le micro pour un message vocal.",
+  inbox: () => "Voici les conversations des étudiants. Touchez-en une pour répondre.",
+  conv: () => "Écrivez votre réponse, ou envoyez un vocal, une photo ou un fichier."
+};
+Object.keys(GUIDE).filter(n => typeof window[n] === 'function').forEach(n => {
+  const f = window[n];
+  window[n] = async function (...a) { const r = await f.apply(this, a); dire(GUIDE[n]()); return r };
+});
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let DIP = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); DIP = e });
+addEventListener('appinstalled', () => { const b = $('inst'); if (b) b.style.display = 'none' });
+async function installer() {
+  if (DIP) { DIP.prompt(); await DIP.userChoice; DIP = null }
+  else alert("Pour installer : sur Android, ouvre le menu ⋮ du navigateur puis « Installer l'application » ou « Ajouter à l'écran d'accueil ». Sur iPhone, touche Partager puis « Sur l'écran d'accueil ».");
 }
 
 appliquer();
