@@ -294,7 +294,7 @@ async function inscrire() {
   const { error } = await db.auth.signUp({ email: $('em').value.trim(), password: $('pw').value, options: { data: { nom: $('nm').value.trim() } } });
   $('m').textContent = error ? '❌ ' + error.message : "✅ Compte créé. Connecte-toi, puis attends la validation de l'administrateur.";
 }
-async function sortir() { await db.auth.signOut(); ens() }
+async function sortir() { await db.auth.signOut(); P = null; ens() }
 
 async function saisie(i) {
   M = MODS[i];
@@ -471,16 +471,17 @@ async function photo(del, fich) {
     const f = fich || ($('phf') && $('phf').files[0]);
     if (!f) { dit('Choisis une image.', 1); return }
     const r = await up(f, 'cours');
-    if (r.error) { dit('❌ ' + r.error.message, 1); return }
+    if (r.error) { dit('❌ ' + (/row-level/.test(r.error.message) ? 'Pas autorisé : connecte-toi avec le compte administrateur.' : r.error.message), 1); return }
     u = r.url;
   }
   const { error } = await db.from('reglages').upsert({ cle: 'photo', valeur: u });
   if (!error) { R.photo = u; LS('R', R); appliquer() }
   dit(error ? '❌ ' + error.message : (del ? '✅ Photo retirée' : '✅ Photo enregistrée'), error);
 }
-function avatar() {
+async function avatar() {
   if (MODE !== 'docteur') return;
-  if (!P || !estAdmin(P.role)) { alert('Connecte-toi avec le compte administrateur pour changer la photo.'); return }
+  const { data: { session } } = await db.auth.getSession();
+  if (!session || !P || !estAdmin(P.role)) { alert('Connecte-toi avec le compte administrateur, puis touche le rond pour changer la photo.'); return }
   $('phh').click();
 }
 async function photoHaut() {
