@@ -256,7 +256,7 @@ function draw() {
 ${e ? `<button class=g onclick=pubTog()>${PB.includes(EV.cur) ? '🔒 Retirer la publication du PV' : '📢 Publier le PV aux étudiants'}</button>` : ''}<small>➕ Nouvelle évaluation</small>
 <div class=r><select id=ty>${types().map(t => `<option>${t}</option>`).join('')}</select><input id=lb placeholder="N° (ex. 1)"><input id=sr type=number value=${E(R.sur)}></div>
 <button onclick=cree()>Créer</button></div>
-<div class=c>${e ? (ST.map((s, j) => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span><input inputmode=decimal value="${E(e.n[s.matricule] ?? '')}" oninput="nt(${j},this)"></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module.</p>") : '<p>Crée une évaluation pour commencer.</p>'}</div>
+<div class=c>${e ? (ST.map((s, j) => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span><input inputmode=decimal value="${E(e.n[s.matricule] ?? '')}" oninput="nt(${j},this)"></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module.</p>") : '<p>👆 Crée une évaluation (type + numéro) pour saisir les notes.</p>' + (ST.map(s => `<div class=l><span>${E(s.nom || s.matricule)}<small>${E(s.matricule)}</small></span></div>`).join('') || "<p>Aucune liste d'étudiants pour ce module. Va dans Administration > Importer une liste d'étudiants.</p>")}</div>
 <div class=c><p id=sy></p><button onclick=sync()>☁️ Envoyer au serveur</button></div>`;
   upd();
 }
