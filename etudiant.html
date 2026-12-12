@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espace étudiant</title>
+<link rel="manifest" href="manifest-etudiant.json">
+<meta name="theme-color" content="#7c3aed">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="fond"></div>
+<div class="top" onclick="accueil()">
+  <div class="av" id="av" onclick="event.stopPropagation();avatar()">👤</div>
+  <input id="phh" type="file" accept="image/*" hidden onchange="photoHaut()">
+  <h1 id="ti">📚</h1>
+  <div class="vb"><button id="vx" onclick="event.stopPropagation();voixTog()">🔊</button><button onclick="event.stopPropagation();repeter()">🔁</button></div>
+</div>
+<main id="app" class="wrap"></main>
+<div class="bande"><span id="bd"></span></div>
+<script>window.MODE = 'etudiant'</script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
